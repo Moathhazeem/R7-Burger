@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model addresses {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  label_ar   String
+  city       String   @default("نابلس")
+  street     String
+  building   String?
+  floor      String?
+  notes      String?
+  lat        Float
+  lng        Float
+  is_default Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  profiles   profiles @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ai_chat_messages {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id       String           @db.Uuid
+  role             String
+  content          String
+  action_chips     Json             @default("[]")
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  ai_chat_sessions ai_chat_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model ai_chat_sessions {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String             @db.Uuid
+  locale           String             @default("ar")
+  context_order_id String?            @db.Uuid
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  ai_chat_messages ai_chat_messages[]
+  orders           orders?            @relation(fields: [context_order_id], references: [id], onUpdate: NoAction)
+  profiles         profiles           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model cart_items {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cart_id            String     @db.Uuid
+  menu_item_id       String     @db.Uuid
+  quantity           Int
+  spice_level        String     @default("mild")
+  selected_modifiers Json       @default("[]")
+  kitchen_note       String?
+  unit_total         Decimal    @db.Decimal(10, 2)
+  created_at         DateTime   @default(now()) @db.Timestamptz(6)
+  carts              carts      @relation(fields: [cart_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  menu_items         menu_items @relation(fields: [menu_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model carts {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String       @unique @db.Uuid
+  coupon_code String?
+  updated_at  DateTime     @default(now()) @db.Timestamptz(6)
+  cart_items  cart_items[]
+  profiles    profiles     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model categories {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug       String       @unique
+  name_ar    String
+  name_en    String
+  sort_order Int          @default(0)
+  is_active  Boolean      @default(true)
+  menu_items menu_items[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model coupons {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String   @unique
+  title_ar       String
+  description_ar String
+  discount_type  String
+  value          Decimal  @db.Decimal(10, 2)
+  min_order      Decimal  @default(0) @db.Decimal(10, 2)
+  max_discount   Decimal? @db.Decimal(10, 2)
+  usage_limit    Int?
+  used_count     Int      @default(0)
+  expires_at     DateTime @db.Timestamptz(6)
+  is_active      Boolean  @default(true)
+  orders         orders[]
+}
+
+model driver_locations {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id    String   @db.Uuid
+  driver_id   String   @db.Uuid
+  lat         Float
+  lng         Float
+  heading_deg Decimal? @db.Decimal(5, 2)
+  speed_kmh   Decimal? @db.Decimal(5, 2)
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  profiles    profiles @relation(fields: [driver_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  orders      orders   @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([order_id, recorded_at(sort: Desc)], map: "idx_driver_locations_order")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model item_modifiers {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  menu_item_id   String     @db.Uuid
+  modifier_group String
+  name_ar        String
+  name_en        String
+  price          Decimal    @default(0) @db.Decimal(10, 2)
+  is_default     Boolean    @default(false)
+  menu_items     menu_items @relation(fields: [menu_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model menu_items {
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category_id            String                   @db.Uuid
+  slug                   String                   @unique
+  name_ar                String
+  name_en                String
+  description_ar         String
+  price                  Decimal                  @db.Decimal(10, 2)
+  original_price         Decimal?                 @db.Decimal(10, 2)
+  calories               Int?
+  prep_minutes           Int                      @default(14)
+  rating                 Decimal                  @default(4.8) @db.Decimal(3, 2)
+  review_count           Int                      @default(0)
+  image_url              String?
+  tags                   String[]                 @default([])
+  allergens              String[]                 @default([])
+  time_affinity          String[]                 @default(["lunch", "dinner"])
+  combo_upsell_ids       String[]                 @default([]) @db.Uuid
+  is_featured            Boolean                  @default(false)
+  is_flash_offer         Boolean                  @default(false)
+  available              Boolean                  @default(true)
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  cart_items             cart_items[]
+  item_modifiers         item_modifiers[]
+  categories             categories               @relation(fields: [category_id], references: [id], onUpdate: NoAction)
+  order_items            order_items[]
+  user_item_interactions user_item_interactions[]
+
+  @@index([category_id], map: "idx_menu_items_cat")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model notifications {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  type       String
+  title_ar   String
+  body_ar    String
+  order_id   String?  @db.Uuid
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  orders     orders?  @relation(fields: [order_id], references: [id], onUpdate: NoAction)
+  profiles   profiles @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model order_items {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id           String      @db.Uuid
+  menu_item_id       String?     @db.Uuid
+  item_name_ar       String
+  quantity           Int
+  spice_level        String      @default("mild")
+  modifiers_snapshot Json        @default("[]")
+  kitchen_note       String?
+  unit_price         Decimal     @db.Decimal(10, 2)
+  line_total         Decimal     @db.Decimal(10, 2)
+  menu_items         menu_items? @relation(fields: [menu_item_id], references: [id], onUpdate: NoAction)
+  orders             orders      @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model order_status_history {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id   String       @db.Uuid
+  status     order_status
+  note_ar    String?
+  changed_by String?      @db.Uuid
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+  profiles   profiles?    @relation(fields: [changed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orders     orders       @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model orders {
+  id                                  String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_number                        String                 @unique
+  user_id                             String                 @db.Uuid
+  driver_id                           String?                @db.Uuid
+  address_snapshot                    Json
+  idempotency_key                     String?                @unique
+  status                              order_status           @default(confirmed)
+  payment_method                      payment_method
+  coupon_code                         String?
+  subtotal                            Decimal                @db.Decimal(10, 2)
+  discount                            Decimal                @default(0) @db.Decimal(10, 2)
+  delivery_fee                        Decimal                @default(12) @db.Decimal(10, 2)
+  total                               Decimal                @db.Decimal(10, 2)
+  eta_minutes                         Int                    @default(26)
+  cancel_reason                       String?
+  created_at                          DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at                          DateTime               @default(now()) @db.Timestamptz(6)
+  ai_chat_sessions                    ai_chat_sessions[]
+  driver_locations                    driver_locations[]
+  notifications                       notifications[]
+  order_items                         order_items[]
+  order_status_history                order_status_history[]
+  coupons                             coupons?               @relation(fields: [coupon_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  profiles_orders_driver_idToprofiles profiles?              @relation("orders_driver_idToprofiles", fields: [driver_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  profiles_orders_user_idToprofiles   profiles               @relation("orders_user_idToprofiles", fields: [user_id], references: [id], onUpdate: NoAction)
+  payments                            payments[]
+  reviews                             reviews?
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_orders_user_created")
+}
+
+model payments {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id           String         @db.Uuid
+  provider           String
+  provider_intent_id String?        @unique
+  method             payment_method
+  status             payment_status @default(pending)
+  amount             Decimal        @db.Decimal(10, 2)
+  currency           String         @default("ILS")
+  created_at         DateTime       @default(now()) @db.Timestamptz(6)
+  orders             orders         @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model profiles {
+  id                                String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name                         String
+  phone                             String?                  @unique
+  email                             String?
+  avatar_url                        String?
+  role                              user_role                @default(customer)
+  loyalty_points                    Int                      @default(0)
+  dietary_prefs                     String[]                 @default([])
+  preferred_lang                    String                   @default("ar")
+  dark_mode                         Boolean                  @default(false)
+  created_at                        DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at                        DateTime                 @default(now()) @db.Timestamptz(6)
+  addresses                         addresses[]
+  ai_chat_sessions                  ai_chat_sessions[]
+  carts                             carts?
+  driver_locations                  driver_locations[]
+  notifications                     notifications[]
+  order_status_history              order_status_history[]
+  orders_orders_driver_idToprofiles orders[]                 @relation("orders_driver_idToprofiles")
+  orders_orders_user_idToprofiles   orders[]                 @relation("orders_user_idToprofiles")
+  reviews                           reviews[]
+  user_item_interactions            user_item_interactions[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model reviews {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id         String   @unique @db.Uuid
+  user_id          String   @db.Uuid
+  food_rating      Int      @db.SmallInt
+  delivery_rating  Int      @db.SmallInt
+  packaging_rating Int      @db.SmallInt
+  driver_rating    Int      @db.SmallInt
+  comment          String?
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  orders           orders   @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles         profiles @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_item_interactions {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String     @db.Uuid
+  menu_item_id     String     @db.Uuid
+  interaction_type String
+  weight           Decimal    @default(1.0) @db.Decimal(4, 2)
+  created_at       DateTime   @default(now()) @db.Timestamptz(6)
+  menu_items       menu_items @relation(fields: [menu_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles         profiles   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_interactions_user")
+}
+
+enum order_status {
+  confirmed
+  preparing
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+enum payment_method {
+  cash
+  card
+  wallet
+}
+
+enum payment_status {
+  pending
+  authorized
+  paid
+  failed
+  refunded
+}
+
+enum user_role {
+  customer
+  driver
+  kitchen
+  admin
+}
