@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/r7_catalog_seed.dart';
 import '../../../core/storage/secure_storage_service.dart';
-import '../../auth/providers/auth_provider.dart';
 import '../data/menu_repository.dart';
 import '../models/menu_models.dart';
 
@@ -309,11 +308,10 @@ class MenuNotifier extends StateNotifier<MenuState> {
   }
 
   Future<void> refreshRecommendations({List<String> recentOrderIds = const []}) async {
-    final prefs = _ref.read(authProvider).user.dietaryPrefs;
     final recs = await _repo.fetchHomeRecommendations(
       favorites: state.favorites,
       recentOrders: recentOrderIds,
-      prefs: prefs,
+      prefs: const [],
     );
     state = state.copyWith(recommendations: recs);
   }

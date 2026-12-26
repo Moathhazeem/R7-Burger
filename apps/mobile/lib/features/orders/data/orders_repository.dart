@@ -65,6 +65,30 @@ class OrdersRepository {
       // Allow UI progression even when offline.
     }
   }
+
+  Future<void> submitReview({
+    required String orderId,
+    required int foodRating,
+    required int deliveryRating,
+    required int packagingRating,
+    required int driverRating,
+    required String comment,
+  }) async {
+    try {
+      await _client.dio.post<Map<String, dynamic>>(
+        '/orders/$orderId/review',
+        data: {
+          'foodRating': foodRating,
+          'deliveryRating': deliveryRating,
+          'packagingRating': packagingRating,
+          'driverRating': driverRating,
+          'comment': comment,
+        },
+      );
+    } catch (e) {
+      throw ApiException(_client.extractErrorMessage(e, fallback: 'تعذر حفظ التقييم.'));
+    }
+  }
 }
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(

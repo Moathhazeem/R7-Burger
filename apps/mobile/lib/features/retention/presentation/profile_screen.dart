@@ -13,21 +13,6 @@ import '../../cart/providers/cart_provider.dart';
 import '../../menu/providers/menu_provider.dart';
 import '../../orders/providers/orders_provider.dart';
 
-class _PrefOption {
-  const _PrefOption(this.id, this.label, this.icon);
-  final String id;
-  final String label;
-  final IconData icon;
-}
-
-const _prefOptions = [
-  _PrefOption('beef', 'لحم أنجوس', Icons.lunch_dining_rounded),
-  _PrefOption('crispy', 'دجاج مقرمش', Icons.local_fire_department_rounded),
-  _PrefOption('spicy', 'نكهات حارة', Icons.whatshot_rounded),
-  _PrefOption('truffle', 'برجر ترافل فاخر', Icons.auto_awesome_rounded),
-  _PrefOption('value', 'وجبات توفير', Icons.savings_rounded),
-];
-
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -396,61 +381,6 @@ class ProfileScreen extends ConsumerWidget {
         }),
 
         const SizedBox(height: 16),
-
-        // AI Taste Preferences
-        const Text(
-          'تفضيلات الذوق للمساعد الذكي',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'يستخدمها مساعد R7 الذكي لاقتراح الوجبات الأقرب لذوقك',
-          style: TextStyle(fontSize: 12, color: muted),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _prefOptions.map((opt) {
-            final active = user.dietaryPrefs.contains(opt.id);
-            return FilterChip(
-              selected: active,
-              onSelected: (checked) {
-                final next = [...user.dietaryPrefs];
-                if (checked) {
-                  if (!next.contains(opt.id)) next.add(opt.id);
-                } else {
-                  next.remove(opt.id);
-                }
-                ref.read(authProvider.notifier).updateDietaryPrefs(next);
-              },
-              avatar: Icon(
-                opt.icon,
-                size: 16,
-                color: active ? Colors.white : R7Colors.brandRed,
-              ),
-              label: Text(
-                opt.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : null,
-                ),
-              ),
-              selectedColor: R7Colors.brandRed,
-              backgroundColor: cardBg,
-              checkmarkColor: Colors.white,
-              side: BorderSide(
-                color: active ? R7Colors.brandRed : border,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            );
-          }).toList(),
-        ),
-
-        const SizedBox(height: 20),
 
         // Settings Card
         const Text(

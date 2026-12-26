@@ -372,16 +372,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         borderRadius: BorderRadius.circular(9),
                                       ),
                                     ),
-                                    onPressed: () {
-                                      ref
-                                          .read(cartProvider.notifier)
-                                          .addItem(m.item);
-                                      showR7Toast(
-                                        context,
-                                        'أُضيف "${m.item.nameAr}" إلى السلة',
-                                        tone: R7ToastTone.success,
-                                      );
-                                    },
+                                    onPressed: () => showMealBuilderSheet(context, m.item),
                                     icon: const Icon(Icons.add_rounded, size: 18),
                                   ),
                                 ],
@@ -659,16 +650,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                       ),
                                       GestureDetector(
-                                        onTap: () {
-                                          ref
-                                              .read(cartProvider.notifier)
-                                              .addItem(rec.item);
-                                          showR7Toast(
-                                            context,
-                                            'أُضيف "${rec.item.nameAr}" للسلة',
-                                            tone: R7ToastTone.success,
-                                          );
-                                        },
+                                        onTap: () => showMealBuilderSheet(context, rec.item),
                                         child: Container(
                                           width: 28,
                                           height: 28,
@@ -1039,16 +1021,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
-                                    onPressed: () {
-                                      ref
-                                          .read(cartProvider.notifier)
-                                          .addItem(item);
-                                      showR7Toast(
-                                        context,
-                                        'أُضيف "${item.nameAr}" إلى السلة',
-                                        tone: R7ToastTone.success,
-                                      );
-                                    },
+                                    onPressed: () => showMealBuilderSheet(context, item),
                                     icon: const Icon(Icons.add_rounded, size: 15),
                                     label: const Text(
                                       'أضف',

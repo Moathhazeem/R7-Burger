@@ -38,7 +38,7 @@ function StarRow({
           >
             <Star
               className={`w-6 h-6 transition-colors ${
-                n <= value ? 'fill-[#FFC700] text-[#FFC700]' : 'text-[#0D0D0D]/20 dark:text-white/20'
+                n <= value ? 'fill-[#EF4444] text-[#EF4444]' : 'fill-none text-[#0D0D0D]/25 dark:text-white/25'
               }`}
             />
           </button>

@@ -59,7 +59,6 @@ const DEFAULT_USER: UserProfile = {
   email: '',
   phone: '',
   loyaltyPoints: 180,
-  dietaryPrefs: ['beef', 'spicy'],
   notificationsEnabled: true,
 };
 
@@ -172,7 +171,6 @@ interface AppContextValue {
   reopenOnboarding: () => void;
   user: UserProfile;
   signOut: () => void;
-  updateUserPrefs: (prefs: string[]) => void;
   updateProfile: (patch: { name: string; email: string; phone: string }) => void;
   updateAvatar: (avatarUrl: string | undefined) => void;
   toggleNotificationsEnabled: () => void;
@@ -190,10 +188,13 @@ interface AppContextValue {
   selectedMeal: MenuItem | null;
   openMealBuilder: (item: MenuItem) => void;
   closeMealBuilder: () => void;
+  routePath: string;
+  navigate: (path: string) => void;
+  goBack: () => void;
 
-  isCartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   cart: CartItem[];
+  interactions: UserInteraction[];
   cartCount: number;
   subtotal: number;
   discount: number;
@@ -262,8 +263,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeCategory, setActiveCategory] = useState<string>('cat-all');
   const [spicyOnly, setSpicyOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedMeal, setSelectedMeal] = useState<MenuItem | null>(null);
-  const [isCartOpen, setCartOpen] = useState<boolean>(false);
+  const [routePath, setRoutePath] = useState(() => window.location.pathname);
+  const [selectedMeal, setSelectedMeal] = useState<MenuItem | null>(() => {
+    const slug = window.location.pathname.match(/^\/menu\/([^/]+)$/)?.[1];
+    if (!slug) return null;
+    const decoded = decodeURIComponent(slug);
+    return MENU_ITEMS.find((item) => item.slug === decoded || item.id === decoded) ?? null;
+  });
   const [isAiChatOpen, setAiChatOpen] = useState<boolean>(false);
   const [activeOrderId, setActiveOrderId] = useState<string | null>(() => {
     const init = loadInitialState();
@@ -282,6 +288,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setToast((curr) => (curr?.id === id ? null : curr));
     }, 3000);
   }, []);
+
+  const syncRoute = useCallback((path: string) => {
+    setRoutePath(path);
+    const slug = path.match(/^\/menu\/([^/]+)$/)?.[1];
+    const decoded = slug ? decodeURIComponent(slug) : '';
+    setSelectedMeal(decoded ? MENU_ITEMS.find((item) => item.slug === decoded || item.id === decoded) ?? null : null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) window.history.pushState({ r7App: true }, '', path);
+    syncRoute(path);
+  }, [syncRoute]);
+
+  const goBack = useCallback(() => {
+    if (window.history.state?.r7App) window.history.back();
+    else navigate('/');
+  }, [navigate]);
+
+  const setCartOpen = useCallback((open: boolean) => {
+    if (open) navigate('/cart');
+    else goBack();
+  }, [goBack, navigate]);
+
+  useEffect(() => {
+    const handlePopState = () => syncRoute(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [syncRoute]);
 
   // Sync Tailwind v4 dark class on <html>
   useEffect(() => {
@@ -317,7 +352,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const params = new URLSearchParams({
       favorites: state.favorites.join(','),
       recentOrders: recentOrderIds.join(','),
-      prefs: state.user.dietaryPrefs.join(','),
       hour: String(new Date().getHours()),
     });
     try {
@@ -329,14 +363,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Keep previous recommendations
     }
-  }, [state.favorites, state.orders, state.user.dietaryPrefs]);
+  }, [state.favorites, state.orders]);
 
   useEffect(() => {
     refreshRecommendations();
   }, [refreshRecommendations]);
 
   useEffect(() => {
-    const itemIds = state.cart.map((c) => c.menuItem.id);
+    const itemIds = state.cart.map((c) => c.menuItem.slug);
     fetch('/api/recommendations/cart', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -412,11 +446,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setView('home');
   }, []);
 
-  const updateUserPrefs = useCallback((prefs: string[]) => {
-    setState((prev) => ({ ...prev, user: { ...prev.user, dietaryPrefs: prefs } }));
-    showToast('تم تحديث تفضيلات التوصيات الذكية', 'success');
-  }, [showToast]);
-
   const updateProfile = useCallback(
     (patch: { name: string; email: string; phone: string }) => {
       setState((prev) => ({
@@ -485,12 +514,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const openMealBuilder = useCallback(
     (item: MenuItem) => {
       setSelectedMeal(item);
+      navigate(`/menu/${encodeURIComponent(item.slug)}`);
       recordInteraction(item.id, 'view');
     },
-    [recordInteraction]
+    [navigate, recordInteraction]
   );
 
-  const closeMealBuilder = useCallback(() => setSelectedMeal(null), []);
+  const closeMealBuilder = useCallback(() => goBack(), [goBack]);
 
   const addToCart = useCallback(
     (
@@ -652,6 +682,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             paymentMethod,
             couponCode: state.appliedCoupon?.code,
             idempotencyKey,
+            user: { name: state.user.name, email: state.user.email, phone: state.user.phone },
           }),
         });
         const data = await res.json();
@@ -758,6 +789,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const submitOrderReview = useCallback(
     (orderId: string, review: Omit<OrderReview, 'createdAt'>) => {
       const fullReview: OrderReview = { ...review, createdAt: new Date().toISOString() };
+      void fetch(`/api/orders/${orderId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(review),
+      }).catch(() => {});
       setState((prev) => ({
         ...prev,
         orders: prev.orders.map((o) => (o.id === orderId ? { ...o, review: fullReview } : o)),
@@ -795,7 +831,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const executeActionChip = useCallback(
     (chip: AiActionChip) => {
       if (chip.type === 'ADD_TO_CART' && chip.payload) {
-        const found = MENU_ITEMS.find((m) => m.id === chip.payload);
+        const found = MENU_ITEMS.find((m) => m.id === chip.payload || m.slug === chip.payload);
         if (found) {
           addToCart(found);
           setCartOpen(true);
@@ -845,12 +881,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const activeOrder = state.orders.find((o) => o.status !== 'delivered' && o.status !== 'cancelled') ?? null;
 
       try {
-        const res = await fetch('/api/ai/chat', {
+        const sessionId = localStorage.getItem('r7_chat_session_id');
+        const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: trimmed,
-            cart: state.cart.map((c) => ({ name: c.menuItem.nameAr, qty: c.quantity, price: c.unitTotal })),
+            sessionId,
+            cart: state.cart.map((c) => ({
+              menuItem: { id: c.menuItem.id, slug: c.menuItem.slug },
+              quantity: c.quantity,
+              selectedModifiers: c.selectedModifiers.map((modifier) => ({ id: modifier.id, nameEn: modifier.nameEn, nameAr: modifier.nameAr })),
+            })),
             activeOrder: activeOrder
               ? { id: activeOrder.id, number: activeOrder.orderNumber, status: activeOrder.status, eta: activeOrder.etaMinutes }
               : null,
@@ -861,6 +903,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok) {
           throw new Error(data.error || 'تعذر الرد حالياً');
         }
+        if (typeof data.sessionId === 'string') localStorage.setItem('r7_chat_session_id', data.sessionId);
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
@@ -886,6 +929,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearChat = useCallback(() => {
+    localStorage.removeItem('r7_chat_session_id');
     setState((prev) => ({ ...prev, chatMessages: INITIAL_CHAT }));
   }, []);
 
@@ -897,7 +941,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     reopenOnboarding,
     user: state.user,
     signOut,
-    updateUserPrefs,
     updateProfile,
     updateAvatar,
     toggleNotificationsEnabled,
@@ -913,9 +956,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     selectedMeal,
     openMealBuilder,
     closeMealBuilder,
-    isCartOpen,
+    routePath,
+    navigate,
+    goBack,
     setCartOpen,
     cart: state.cart,
+    interactions: state.interactions,
     cartCount,
     subtotal,
     discount,

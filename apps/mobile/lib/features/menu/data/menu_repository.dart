@@ -152,6 +152,61 @@ class MenuRepository {
         )
         .toList();
   }
+
+  Future<List<RecommendationItem>> fetchProductRecommendations({
+    required MenuItem current,
+    required List<MenuItem> catalog,
+    required List<String> categoryHistory,
+    required List<String> pastItemSlugs,
+    List<String> favoriteSlugs = const [],
+    List<String> cartItemSlugs = const [],
+  }) async {
+    final fallback = catalog
+        .where((item) => item.slug != current.slug && item.available)
+        .map((item) {
+          final affinity = categoryHistory.contains(item.categoryId) ? 20 : 0;
+          final history = pastItemSlugs.contains(item.slug) ? 8 : 0;
+          return RecommendationItem(
+            item: item,
+            score: item.rating * 10 + affinity + history,
+            reasonAr: affinity > 0 ? 'من الفئات التي تفضلها' : 'اختيار مميز من قائمتنا',
+            strategy: 'category_affinity',
+          );
+        })
+        .toList()
+      ..sort((a, b) => b.score.compareTo(a.score));
+    try {
+      final response = await _client.dio.post<Map<String, dynamic>>(
+        '/recommendations',
+        data: {
+          'currentProductSlug': current.slug,
+          'categoryHistory': categoryHistory,
+          'pastItemSlugs': pastItemSlugs,
+          'favoriteSlugs': favoriteSlugs,
+          'cartItemSlugs': cartItemSlugs,
+          'interactions': pastItemSlugs
+              .map((slug) => {'itemSlug': slug, 'action': 'order'})
+              .toList(),
+        },
+      );
+      final rows = response.data?['recommendations'] as List<dynamic>? ?? const [];
+      final bySlug = {for (final item in catalog) item.slug: item};
+      final result = <RecommendationItem>[];
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final slug = row['slug'] as String?;
+        final item = bySlug[slug];
+        if (item == null || item.slug == current.slug) continue;
+        result.add(RecommendationItem(
+          item: item,
+          score: 100.0 - result.length,
+          reasonAr: row['reasonAr'] as String? ?? 'نوصي بتجربتها',
+          strategy: 'ai',
+        ));
+      }
+      if (result.isNotEmpty) return result.take(3).toList();
+    } catch (_) {}
+    return fallback.take(3).toList();
+  }
 }
 
 final menuRepositoryProvider = Provider<MenuRepository>(

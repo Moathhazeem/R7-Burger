@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Flame, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Flame, Minus, Plus, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MENU_ITEMS } from '../shared/catalog';
 import type { ModifierOption, SpiceLevel } from '../types';
@@ -13,11 +13,28 @@ const SPICE_OPTIONS: { key: SpiceLevel; label: string }[] = [
 ];
 
 export function MealBuilderSheet() {
-  const { selectedMeal, closeMealBuilder, addToCart } = useApp();
+  const { selectedMeal, closeMealBuilder, addToCart, openMealBuilder, cart, favorites, orders, interactions } = useApp();
   const [quantity, setQuantity] = useState(1);
   const [spiceLevel, setSpiceLevel] = useState<SpiceLevel>('mild');
   const [selectedMods, setSelectedMods] = useState<ModifierOption[]>([]);
   const [kitchenNote, setKitchenNote] = useState('');
+  const [relatedItems, setRelatedItems] = useState<{ item: (typeof MENU_ITEMS)[number]; reasonAr: string }[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+
+  useEffect(() => {
+    setQuantity(1);
+    setSpiceLevel('mild');
+    setSelectedMods([]);
+    setKitchenNote('');
+  }, [selectedMeal?.id]);
+
+  const favoriteKey = favorites.join('|');
+  const cartKey = cart.map((line) => line.menuItem.id).join('|');
+  const orderCategories = orders.flatMap((order) => order.items.map((line) => line.menuItem.categoryId));
+  const pastItemSlugs = orders.flatMap((order) => order.items.map((line) => line.menuItem.slug));
+  const categoryKey = orderCategories.join('|');
+  const pastItemKey = pastItemSlugs.join('|');
+  const interactionKey = interactions.slice(-30).map((entry) => `${entry.itemId}:${entry.action}`).join('|');
 
   const upsellItems = useMemo(() => {
     if (!selectedMeal) return [];
@@ -25,6 +42,52 @@ export function MealBuilderSheet() {
       .map((id) => MENU_ITEMS.find((m) => m.id === id))
       .filter((m): m is NonNullable<typeof m> => Boolean(m));
   }, [selectedMeal]);
+
+  useEffect(() => {
+    if (!selectedMeal) { setRelatedItems([]); return; }
+    let cancelled = false;
+    const fallback = () => {
+      const preferredCategories = new Set([selectedMeal.categoryId, ...orderCategories]);
+      const interacted = new Set([...favorites, ...cart.map((line) => line.menuItem.id), ...interactions.map((entry) => entry.itemId), ...pastItemSlugs.map((slug) => MENU_ITEMS.find((item) => item.slug === slug)?.id ?? slug)]);
+      return MENU_ITEMS.filter((item) => item.id !== selectedMeal.id && item.slug !== selectedMeal.slug)
+        .map((item) => {
+          const categoryMatch = preferredCategories.has(item.categoryId);
+          const interestMatch = interacted.has(item.id);
+          const tagOverlap = item.tags.filter((tag) => selectedMeal.tags.includes(tag)).length;
+          const score = (item.id === selectedMeal.id ? -1000 : 0) + (categoryMatch ? 30 : 0) + (interestMatch ? 20 : 0) + tagOverlap * 4 + item.rating;
+          const reasonAr = categoryMatch ? 'من فئتك المفضلة' : interestMatch ? 'يتوافق مع تفاعلاتك' : 'اختيار محبوب من قائمة R7';
+          return { item, score, reasonAr };
+        }).sort((a, b) => b.score - a.score).slice(0, 3).map(({ item, reasonAr }) => ({ item, reasonAr }));
+    };
+    setRelatedItems(fallback());
+    setRelatedLoading(true);
+    void fetch('/api/recommendations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        currentProductSlug: selectedMeal.slug,
+        categoryHistory: orderCategories.map((id) => id.replace(/^cat-/, '')),
+        pastItemSlugs,
+        favoriteSlugs: favorites.map((id) => MENU_ITEMS.find((item) => item.id === id)?.slug).filter(Boolean),
+        cartItemSlugs: cart.map((line) => line.menuItem.slug),
+        interactions: interactions.slice(-30).map(({ itemId, action }) => ({ itemSlug: MENU_ITEMS.find((item) => item.id === itemId)?.slug, action })),
+      }),
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('recommendation fallback');
+      const data = await response.json();
+      const recommendations = Array.isArray(data.recommendations) ? data.recommendations.flatMap((entry: { slug?: string; reasonAr?: string; item?: { slug?: string } }) => {
+        const slug = entry.slug || entry.item?.slug;
+        const item = MENU_ITEMS.find((candidate) => candidate.slug === slug && candidate.slug !== selectedMeal.slug);
+        return item ? [{ item, reasonAr: entry.reasonAr || 'اختيار يناسب طلبك' }] : [];
+      }).slice(0, 3) : [];
+      if (!cancelled && recommendations.length) setRelatedItems(recommendations);
+    }).catch(() => {
+      if (!cancelled) setRelatedItems(fallback());
+    }).finally(() => {
+      if (!cancelled) setRelatedLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [selectedMeal, favoriteKey, cartKey, categoryKey, pastItemKey, interactionKey]);
 
   if (!selectedMeal) return null;
 
@@ -61,19 +124,10 @@ export function MealBuilderSheet() {
   const exclusions = selectedMeal.modifiers.filter((m) => m.group === 'exclusion');
 
   return (
-    <div
-      className="absolute inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm"
-      onClick={resetAndClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-h-[90%] rounded-t-[28px] bg-[#FAF3E0] dark:bg-[#121212] text-[#0D0D0D] dark:text-[#FAF3E0] flex flex-col overflow-hidden animate-r7-slide-up border-t border-white/10"
-      >
-        {/* Native Grab Handle */}
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 w-10 h-1 rounded-full bg-white/70" />
+    <section className="min-h-full px-4 pt-3 pb-6 space-y-4 bg-[#FAF3E0] dark:bg-[#121212] text-[#0D0D0D] dark:text-[#FAF3E0]">
 
         {/* Image Header */}
-        <div className="relative h-48 shrink-0 bg-[#0D0D0D]">
+        <div className="relative h-52 rounded-2xl overflow-hidden bg-[#0D0D0D]">
           <FoodImage
             src={selectedMeal.imageUrl}
             alt={selectedMeal.nameAr}
@@ -82,10 +136,10 @@ export function MealBuilderSheet() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
           <button
             onClick={resetAndClose}
-            aria-label="إغلاق"
-            className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
+            aria-label="العودة"
+            className="absolute top-3 left-3 w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <ArrowRight className="w-5 h-5" />
           </button>
           <div className="absolute bottom-3 right-4 left-4 text-white">
             <h2 className="text-lg font-extrabold">{selectedMeal.nameAr}</h2>
@@ -96,7 +150,7 @@ export function MealBuilderSheet() {
         </div>
 
         {/* Scrollable Customizer Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div className="space-y-5 py-1">
           <p className="text-sm leading-relaxed text-[#0D0D0D]/75 dark:text-[#FAF3E0]/75">
             {selectedMeal.descriptionAr}
           </p>
@@ -237,10 +291,37 @@ export function MealBuilderSheet() {
               </div>
             </div>
           )}
+
+          <section className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-1.5 text-[#D62828] dark:text-[#FF6347]">
+                <Sparkles className="w-4 h-4" />
+                <span>قد يعجبك أيضاً</span>
+              </h3>
+              {relatedLoading && <span className="text-[10px] text-[#0D0D0D]/50 dark:text-[#FAF3E0]/50">يتم التحديث…</span>}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {relatedItems.map(({ item, reasonAr }) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openMealBuilder(item)}
+                  className="text-right p-2.5 rounded-xl bg-white dark:bg-[#1A1A1A] border border-[#0D0D0D]/8 dark:border-white/10 flex sm:flex-col items-center sm:items-stretch gap-3 hover:border-[#D62828]/40 transition-colors cursor-pointer"
+                >
+                  <FoodImage src={item.imageUrl} alt={item.nameAr} className="w-16 h-16 sm:w-full sm:h-28 rounded-lg object-cover shrink-0" />
+                  <span className="min-w-0 flex-1 sm:flex-none">
+                    <span className="block text-xs font-bold truncate">{item.nameAr}</span>
+                    <span className="block text-[10px] text-[#0D0D0D]/60 dark:text-[#FAF3E0]/60 truncate mt-1">{reasonAr}</span>
+                  </span>
+                  <span className="text-xs font-extrabold tabular-nums">₪{item.price}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
 
         {/* Sticky Bottom Purchase Bar */}
-        <div className="shrink-0 p-4 sm:p-5 bg-white dark:bg-[#161616] border-t border-[#0D0D0D]/10 dark:border-white/10 flex items-center gap-3">
+        <div className="sticky bottom-0 p-3 sm:p-4 bg-white dark:bg-[#161616] border border-[#0D0D0D]/10 dark:border-white/10 rounded-2xl flex items-center gap-3">
           <div className="flex items-center gap-2 h-12 px-2 rounded-xl bg-[#0D0D0D]/6 dark:bg-white/8">
             <button
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -267,7 +348,6 @@ export function MealBuilderSheet() {
             <span className="tabular-nums">₪{finalTotal.toFixed(0)}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </section>
   );
 }

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/splash_onboarding_screen.dart';
 import '../../features/auth/presentation/terms_screen.dart';
 import '../../features/menu/presentation/home_screen.dart';
+import '../../features/menu/presentation/meal_builder_sheet.dart';
+import '../../features/cart/presentation/cart_sheet.dart';
 import '../../features/orders/presentation/checkout_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/retention/presentation/coupons_screen.dart';
@@ -55,6 +57,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/product/:id',
+        builder: (context, state) => ProductRouteScreen(
+          slug: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/cart',
+        builder: (context, state) => const CartSheet(),
       ),
       GoRoute(
         path: '/checkout',

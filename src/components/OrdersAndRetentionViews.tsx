@@ -127,7 +127,7 @@ export function OrdersView() {
 }
 
 export function FavoritesView() {
-  const { favorites, toggleFavorite, openMealBuilder, addToCart } = useApp();
+  const { favorites, toggleFavorite, openMealBuilder } = useApp();
   const items = MENU_ITEMS.filter((m) => favorites.includes(m.id));
 
   return (
@@ -154,7 +154,7 @@ export function FavoritesView() {
                   }}
                   className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
                 >
-                  <Heart className="w-4 h-4 fill-[#F54749] text-[#F54749]" />
+              <Heart className="w-4 h-4 fill-[#EF4444] text-[#EF4444]" />
                 </button>
               </div>
               <div className="p-4 flex items-center justify-between">
@@ -168,7 +168,7 @@ export function FavoritesView() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    addToCart(item);
+                    openMealBuilder(item);
                   }}
                   className="h-9 w-9 rounded-xl bg-[#43A047] text-white flex items-center justify-center cursor-pointer"
                 >
@@ -285,7 +285,6 @@ export function ProfileView() {
     toggleTheme,
     setView,
     signOut,
-    updateUserPrefs,
     updateProfile,
     updateAvatar,
     addresses,
@@ -423,22 +422,6 @@ export function ProfileView() {
     setShowLocationSheet(false);
   };
 
-  const prefTags = [
-    { key: 'beef', label: 'لحم أنجوس' },
-    { key: 'chicken', label: 'دجاج مقرمش' },
-    { key: 'spicy', label: 'نكهات حارة' },
-    { key: 'gourmet', label: 'برجر ترافل فاخر' },
-    { key: 'combo', label: 'وجبات توفير' },
-  ];
-
-  const togglePref = (key: string) => {
-    const exists = user.dietaryPrefs.includes(key);
-    const next = exists
-      ? user.dietaryPrefs.filter((p) => p !== key)
-      : [...user.dietaryPrefs, key];
-    updateUserPrefs(next);
-  };
-
   return (
     <div className="px-4 pt-3 pb-8 space-y-4">
       <input
@@ -562,31 +545,6 @@ export function ProfileView() {
                   </button>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="p-4 rounded-2xl bg-white dark:bg-[#171717] border border-[#0D0D0D]/8 dark:border-white/10 space-y-3">
-        <h2 className="text-sm font-bold">تفضيلات التوصيات الذكية</h2>
-        <p className="text-[11px] text-[#0D0D0D]/60 dark:text-[#FAF3E0]/60">
-          يعتمد التطبيق على هذه التفضيلات لترتيب قسم "مقترح لك الآن"
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {prefTags.map((t) => {
-            const active = user.dietaryPrefs.includes(t.key);
-            return (
-              <button
-                key={t.key}
-                onClick={() => togglePref(t.key)}
-                className={`h-8 px-3.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#D62828] border-[#D62828] text-white'
-                    : 'border-[#0D0D0D]/12 dark:border-white/12'
-                }`}
-              >
-                {t.label}
-              </button>
             );
           })}
         </div>

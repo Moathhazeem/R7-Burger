@@ -23,7 +23,8 @@ import {
 } from './components/OrdersAndRetentionViews';
 
 function R7MobileFrameApp() {
-  const { hasSeenOnboarding, view, theme, toggleTheme, toast } = useApp();
+  const { hasSeenOnboarding, view, theme, toggleTheme, toast, routePath, selectedMeal, goBack } = useApp();
+  const fullPageRoute = routePath === '/cart' || routePath.startsWith('/menu/');
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#EFE7D5] dark:bg-[#050505] sm:flex sm:items-center sm:justify-center sm:p-4 transition-colors duration-200 relative overflow-hidden">
@@ -70,26 +71,37 @@ function R7MobileFrameApp() {
         {!hasSeenOnboarding && <OnboardingSplash />}
 
         {/* Compact Mobile App Bar */}
-        <MobileAppBar />
+        {!fullPageRoute && <MobileAppBar />}
 
         {/* Scrollable Native Screen Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth">
-          {view === 'home' && <HomeView />}
-          {view === 'checkout' && <CheckoutView />}
-          {view === 'tracking' && <TrackingView />}
-          {view === 'orders' && <OrdersView />}
-          {view === 'favorites' && <FavoritesView />}
-          {view === 'coupons' && <CouponsView />}
-          {view === 'notifications' && <NotificationsView />}
-          {view === 'profile' && <ProfileView />}
+          {routePath === '/cart' ? (
+            <CartDrawer />
+          ) : routePath.startsWith('/menu/') ? (
+            selectedMeal ? <MealBuilderSheet /> : (
+              <section className="p-6 text-center space-y-4">
+                <p className="font-semibold">المنتج غير موجود</p>
+                <button onClick={goBack} className="h-10 px-5 rounded-xl bg-[#D62828] text-white text-sm font-bold">العودة</button>
+              </section>
+            )
+          ) : (
+            <>
+              {view === 'home' && <HomeView />}
+              {view === 'checkout' && <CheckoutView />}
+              {view === 'tracking' && <TrackingView />}
+              {view === 'orders' && <OrdersView />}
+              {view === 'favorites' && <FavoritesView />}
+              {view === 'coupons' && <CouponsView />}
+              {view === 'notifications' && <NotificationsView />}
+              {view === 'profile' && <ProfileView />}
+            </>
+          )}
         </main>
 
         {/* Native Bottom Navigation Bar (Always visible inside phone!) */}
-        <MobileBottomNav />
+        {!fullPageRoute && <MobileBottomNav />}
 
         {/* In-Phone Native Bottom Sheets */}
-        <MealBuilderSheet />
-        <CartDrawer />
         <AiChatbotPanel />
 
         {/* In-Phone Toast Notification */}

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/storage/secure_storage_service.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../orders/providers/orders_provider.dart';
 import '../data/ai_chat_repository.dart';
@@ -48,26 +49,46 @@ class AiChatState {
   const AiChatState({
     this.messages = _initialMessages,
     this.loading = false,
+    this.sessionId,
   });
 
   final List<ChatMessage> messages;
   final bool loading;
+  final String? sessionId;
 
   AiChatState copyWith({
     List<ChatMessage>? messages,
     bool? loading,
+    String? sessionId,
   }) =>
       AiChatState(
         messages: messages ?? this.messages,
         loading: loading ?? this.loading,
+        sessionId: sessionId ?? this.sessionId,
       );
 }
 
 class AiChatNotifier extends StateNotifier<AiChatState> {
-  AiChatNotifier(this._repo, this._ref) : super(const AiChatState());
+  AiChatNotifier(this._repo, this._ref) : super(const AiChatState()) {
+    _restoreHistory();
+  }
 
   final AiChatRepository _repo;
   final Ref _ref;
+
+  Future<void> _restoreHistory() async {
+    final storage = _ref.read(secureStorageProvider);
+    final id = await storage.readString('r7_chat_session_v1');
+    if (id == null || id.isEmpty) return;
+    try {
+      final data = await _repo.fetchHistory(id);
+      final messages = (data['messages'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ChatMessage.fromJson)
+          .toList();
+      if (messages.isNotEmpty) state = state.copyWith(messages: messages, sessionId: id);
+    } catch (_) {}
+  }
 
   Future<void> sendMessage(String rawText) async {
     final trimmed = rawText.trim();
@@ -79,15 +100,6 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       text: trimmed,
       timestamp: _timeStamp(),
     );
-
-    final historySnapshot = state.messages
-        .where((m) => !m.isError)
-        .toList();
-    final recentHistory = (historySnapshot.length > 6
-            ? historySnapshot.sublist(historySnapshot.length - 6)
-            : historySnapshot)
-        .map((m) => {'role': m.role, 'text': m.text})
-        .toList();
 
     state = state.copyWith(
       messages: [...state.messages, userMsg],
@@ -115,10 +127,15 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
                 'status': ongoingOrder.status.name,
                 'eta': ongoingOrder.etaMinutes,
               },
-        history: recentHistory,
+        sessionId: state.sessionId,
       );
+      final sessionId = reply.sessionId ?? state.sessionId;
+      if (sessionId != null) {
+        await _ref.read(secureStorageProvider).writeString('r7_chat_session_v1', sessionId);
+      }
       state = state.copyWith(
         loading: false,
+        sessionId: sessionId,
         messages: [
           ...state.messages,
           ChatMessage(
@@ -149,6 +166,7 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
 
   void clearChat() {
     state = const AiChatState(messages: _initialMessages, loading: false);
+    _ref.read(secureStorageProvider).delete('r7_chat_session_v1');
   }
 }
 

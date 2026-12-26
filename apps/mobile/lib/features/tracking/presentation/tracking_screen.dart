@@ -794,8 +794,9 @@ class TrackingScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () {
-                          ref.read(ordersProvider.notifier).submitReview(
+                        onPressed: () async {
+                          try {
+                            await ref.read(ordersProvider.notifier).submitReview(
                                 orderId: order.id,
                                 foodRating: food,
                                 deliveryRating: delivery,
@@ -803,12 +804,12 @@ class TrackingScreen extends ConsumerWidget {
                                 driverRating: driver,
                                 comment: commentCtrl.text,
                               );
-                          Navigator.of(ctx).pop();
-                          showR7Toast(
-                            context,
-                            'شكراً لتقييمك! تمت إضافة 25 نقطة ولاء.',
-                            tone: R7ToastTone.success,
-                          );
+                            if (!context.mounted) return;
+                            Navigator.of(ctx).pop();
+                            showR7Toast(context, 'شكراً لتقييمك! تمت إضافة 25 نقطة ولاء.', tone: R7ToastTone.success);
+                          } catch (_) {
+                            if (context.mounted) showR7Toast(context, 'تعذر حفظ التقييم. حاول مرة أخرى.', tone: R7ToastTone.error);
+                          }
                         },
                         child: const Text('إرسال التقييم',
                             style: TextStyle(fontWeight: FontWeight.w800)),

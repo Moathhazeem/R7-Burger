@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/r7_theme.dart';
 import '../../../core/widgets/r7_food_image.dart';
 import '../../../core/widgets/r7_toast.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../models/menu_models.dart';
+import '../data/menu_repository.dart';
 import '../providers/menu_provider.dart';
 
-Future<void> showMealBuilderSheet(BuildContext context, MenuItem item) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => MealBuilderSheet(item: item),
-  );
+Future<void> showMealBuilderSheet(BuildContext context, MenuItem item) async {
+  await context.push<void>('/product/${Uri.encodeComponent(item.slug)}');
+}
+
+class ProductRouteScreen extends ConsumerWidget {
+  const ProductRouteScreen({super.key, required this.slug});
+  final String slug;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final matches = ref.watch(menuProvider).items.where((m) => m.slug == slug).toList();
+    final item = matches.isEmpty ? null : matches.first;
+    if (item == null) {
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: const Center(child: Text('الوجبة غير متاحة حالياً')),
+      );
+    }
+    return MealBuilderSheet(item: item);
+  }
 }
 
 class MealBuilderSheet extends ConsumerStatefulWidget {
@@ -70,18 +85,11 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
     final modsTotal = _selectedMods.fold<double>(0, (s, m) => s + m.price);
     final finalTotal = (widget.item.price + modsTotal) * _quantity;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.90,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    return Scaffold(
+      backgroundColor: bg,
+      body: Column(
         children: [
-          // Image Header with grab handle
+          // Full-page product header
           SizedBox(
             height: 195,
             width: double.infinity,
@@ -95,21 +103,6 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
                       colors: [Color(0xD80D0D0D), Colors.transparent, Color(0x55000000)],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
                     ),
                   ),
                 ),
@@ -181,6 +174,31 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 18),
+                const Text('اقتراحات تناسب ذوقك', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                FutureBuilder<List<RecommendationItem>>(
+                  future: ref.read(menuRepositoryProvider).fetchProductRecommendations(
+                    current: widget.item,
+                    catalog: allItems,
+                    categoryHistory: ref.read(cartProvider).items.map((line) => line.menuItem.categoryId).toList(),
+                    pastItemSlugs: ref.read(cartProvider).items.map((line) => line.menuItem.slug).toList(),
+                    cartItemSlugs: ref.read(cartProvider).items.map((line) => line.menuItem.slug).toList(),
+                    favoriteSlugs: allItems.where((item) => ref.read(menuProvider).favorites.contains(item.id)).map((item) => item.slug).toList(),
+                  ),
+                  builder: (context, snapshot) {
+                    final recommendations = snapshot.data ?? const <RecommendationItem>[];
+                    if (recommendations.isEmpty) return const SizedBox.shrink();
+                    return Column(children: recommendations.map((rec) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: R7FoodImage(imageUrl: rec.item.imageUrl, width: 48, height: 48, borderRadius: BorderRadius.circular(10)),
+                      title: Text(rec.item.nameAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      subtitle: Text(rec.reasonAr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: Text('₪${rec.item.price.toStringAsFixed(0)}'),
+                      onTap: () => showMealBuilderSheet(context, rec.item),
+                    )).toList());
+                  },
+                ),
                 const SizedBox(height: 20),
 
                 // Spice Level

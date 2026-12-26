@@ -7,13 +7,8 @@ import '../../../core/widgets/r7_toast.dart';
 import '../../menu/models/menu_models.dart';
 import '../providers/cart_provider.dart';
 
-Future<void> showCartSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => const CartSheet(),
-  );
+Future<void> showCartSheet(BuildContext context) async {
+  await context.push<void>('/cart');
 }
 
 class CartSheet extends ConsumerStatefulWidget {
@@ -56,56 +51,15 @@ class _CartSheetState extends ConsumerState<CartSheet> {
     final surface = isDark ? const Color(0xFF181818) : R7Colors.pureWhite;
     final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.1);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.90,
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: surface,
+        title: const Text('سلة الطلب', style: TextStyle(fontWeight: FontWeight.w800)),
+        leading: const BackButton(),
       ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+      body: Column(
         children: [
-          Container(
-            color: surface,
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: (isDark ? Colors.white : R7Colors.night)
-                        .withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.shopping_bag_rounded, color: R7Colors.brandRed),
-                          SizedBox(width: 8),
-                          Text('سلة الطلب',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                        ],
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: border),
-              ],
-            ),
-          ),
-
           Expanded(
             child: cart.items.isEmpty
                 ? Center(
@@ -145,7 +99,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14)),
                             ),
-                            onPressed: () => Navigator.of(context).pop(),
+                            onPressed: () => context.go('/'),
                             child: const Text('تصفح القائمة',
                                 style: TextStyle(fontWeight: FontWeight.w700)),
                           ),
@@ -586,7 +540,6 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                               borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () {
-                          Navigator.of(context).pop();
                           context.push('/checkout');
                         },
                         child: Row(

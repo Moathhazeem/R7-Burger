@@ -190,7 +190,6 @@ export function HomeView() {
     searchQuery,
     setSearchQuery,
     openMealBuilder,
-    addToCart,
     favorites,
     toggleFavorite,
     homeRecommendations,
@@ -377,7 +376,7 @@ export function HomeView() {
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={(e) => {
                           e.stopPropagation();
-                          addToCart(item);
+                          openMealBuilder(item);
                         }}
                         aria-label={`أضف ${item.nameAr}`}
                         className="w-8 h-8 rounded-lg bg-[#43A047] text-white flex items-center justify-center shrink-0 cursor-pointer"
@@ -484,7 +483,7 @@ export function HomeView() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        addToCart(item);
+                        openMealBuilder(item);
                       }}
                       aria-label={`أضف ${item.nameAr}`}
                       className="w-7 h-7 rounded-lg bg-[#43A047] text-white flex items-center justify-center cursor-pointer"
@@ -606,7 +605,7 @@ export function HomeView() {
                     >
                       <Heart
                         className={`w-3.5 h-3.5 ${
-                          isFav ? 'fill-[#F54749] text-[#F54749]' : ''
+                          isFav ? 'fill-[#EF4444] text-[#EF4444]' : 'fill-none text-white'
                         }`}
                       />
                     </button>
@@ -646,7 +645,7 @@ export function HomeView() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          addToCart(item);
+                          openMealBuilder(item);
                         }}
                         className="h-8 px-3 rounded-xl bg-[#43A047] active:bg-[#388E3C] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >

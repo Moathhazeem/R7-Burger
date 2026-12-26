@@ -241,7 +241,7 @@ class OrdersNotifier extends StateNotifier<OrdersState> {
     await _persistOrders();
   }
 
-  void submitReview({
+  Future<void> submitReview({
     required String orderId,
     required int foodRating,
     required int deliveryRating,
@@ -249,6 +249,32 @@ class OrdersNotifier extends StateNotifier<OrdersState> {
     required int driverRating,
     required String comment,
   }) {
+    return _submitReview(
+      orderId: orderId,
+      foodRating: foodRating,
+      deliveryRating: deliveryRating,
+      packagingRating: packagingRating,
+      driverRating: driverRating,
+      comment: comment,
+    );
+  }
+
+  Future<void> _submitReview({
+    required String orderId,
+    required int foodRating,
+    required int deliveryRating,
+    required int packagingRating,
+    required int driverRating,
+    required String comment,
+  }) async {
+    await _repo.submitReview(
+      orderId: orderId,
+      foodRating: foodRating,
+      deliveryRating: deliveryRating,
+      packagingRating: packagingRating,
+      driverRating: driverRating,
+      comment: comment.trim(),
+    );
     final review = OrderReview(
       foodRating: foodRating,
       deliveryRating: deliveryRating,
@@ -261,7 +287,7 @@ class OrdersNotifier extends StateNotifier<OrdersState> {
         .map((o) => o.id == orderId ? o.copyWith(review: review) : o)
         .toList();
     state = state.copyWith(orders: next);
-    _persistOrders();
+    await _persistOrders();
     _ref.read(authProvider.notifier).addLoyaltyPoints(25);
   }
 

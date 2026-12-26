@@ -176,7 +176,6 @@ export interface UserProfile {
   phone: string;
   avatarUrl?: string;
   loyaltyPoints: number;
-  dietaryPrefs: string[];
   notificationsEnabled?: boolean;
 }
 

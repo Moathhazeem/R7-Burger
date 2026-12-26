@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Minus, Plus, ShoppingBag, Sparkles, Tag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Sparkles, Tag, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { FREE_DELIVERY_THRESHOLD } from '../shared/catalog';
 import { FoodImage } from './FoodImage';
 
 export function CartDrawer() {
   const {
-    isCartOpen,
     setCartOpen,
     cart,
     subtotal,
@@ -19,15 +18,13 @@ export function CartDrawer() {
     applyCoupon,
     removeCoupon,
     cartRecommendations,
-    addToCart,
+    openMealBuilder,
     setView,
   } = useApp();
 
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState<{ text: string; valid: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
-
-  if (!isCartOpen) return null;
 
   const freeDelRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
   const freeDelProgress = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
@@ -41,34 +38,21 @@ export function CartDrawer() {
   };
 
   return (
-    <div
-      className="absolute inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm"
-      onClick={() => setCartOpen(false)}
-    >
-      <aside
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-h-[90%] rounded-t-[28px] bg-[#FAF3E0] dark:bg-[#121212] text-[#0D0D0D] dark:text-[#FAF3E0] flex flex-col border-t border-[#0D0D0D]/10 dark:border-white/10 animate-r7-slide-up overflow-hidden"
-      >
-        <div className="flex justify-center pt-2 bg-white dark:bg-[#161616]">
-          <div className="w-10 h-1 rounded-full bg-[#0D0D0D]/20 dark:bg-white/25" />
-        </div>
+    <section className="min-h-full flex flex-col bg-[#FAF3E0] dark:bg-[#121212] text-[#0D0D0D] dark:text-[#FAF3E0]">
         {/* Header */}
         <div className="px-4 py-3 flex items-center justify-between border-b border-[#0D0D0D]/10 dark:border-white/10 bg-white dark:bg-[#161616]">
           <div className="flex items-center gap-2.5">
+            <button onClick={() => setCartOpen(false)} aria-label="العودة" className="w-9 h-9 rounded-xl hover:bg-[#0D0D0D]/5 dark:hover:bg-white/8 flex items-center justify-center cursor-pointer">
+              <ArrowRight className="w-5 h-5" />
+            </button>
             <ShoppingBag className="w-5 h-5 text-[#D62828]" />
             <h2 className="text-lg font-bold">سلة الطلب</h2>
           </div>
-          <button
-            onClick={() => setCartOpen(false)}
-            aria-label="إغلاق السلة"
-            className="w-10 h-10 rounded-xl hover:bg-[#0D0D0D]/5 dark:hover:bg-white/8 flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <span className="text-xs font-semibold text-[#0D0D0D]/50 dark:text-[#FAF3E0]/50 tabular-nums">{cart.length} أصناف</span>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 p-4 sm:p-5 space-y-5">
           {cart.length === 0 ? (
             <div className="py-16 text-center space-y-3">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-[#D62828]/10 text-[#D62828] flex items-center justify-center">
@@ -225,7 +209,8 @@ export function CartDrawer() {
                     {cartRecommendations.slice(0, 2).map(({ item, reasonAr }) => (
                       <div
                         key={item.id}
-                        className="p-2.5 rounded-xl bg-white dark:bg-[#1A1A1A] border border-[#0D0D0D]/8 dark:border-white/10 flex items-center gap-3"
+                        onClick={() => openMealBuilder(item)}
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#1A1A1A] border border-[#0D0D0D]/8 dark:border-white/10 flex items-center gap-3 cursor-pointer"
                       >
                         <FoodImage
                           src={item.imageUrl}
@@ -239,7 +224,7 @@ export function CartDrawer() {
                           </div>
                         </div>
                         <button
-                          onClick={() => addToCart(item)}
+                          onClick={(event) => { event.stopPropagation(); openMealBuilder(item); }}
                           className="h-8 px-3 rounded-lg bg-[#43A047] text-white text-xs font-semibold tabular-nums shrink-0 cursor-pointer"
                         >
                           + ₪{item.price}
@@ -255,7 +240,7 @@ export function CartDrawer() {
 
         {/* Sticky Footer Totals + Direct Checkout */}
         {cart.length > 0 && (
-          <div className="p-5 bg-white dark:bg-[#161616] border-t border-[#0D0D0D]/10 dark:border-white/10 space-y-4">
+        <div className="sticky bottom-0 p-5 bg-white dark:bg-[#161616] border-t border-[#0D0D0D]/10 dark:border-white/10 space-y-4">
             <div className="space-y-1.5 text-sm tabular-nums">
               <div className="flex justify-between text-[#0D0D0D]/70 dark:text-[#FAF3E0]/70">
                 <span>المجموع الفرعي</span>
@@ -289,7 +274,6 @@ export function CartDrawer() {
             </button>
           </div>
         )}
-      </aside>
-    </div>
+    </section>
   );
 }
