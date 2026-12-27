@@ -399,6 +399,7 @@ class ProfileScreen extends ConsumerWidget {
               SwitchListTile(
                 value: user.notificationsEnabled,
                 activeThumbColor: R7Colors.brandRed,
+                activeTrackColor: const Color(0xFFEF4444).withValues(alpha: 0.35),
                 onChanged: (_) {
                   ref.read(authProvider.notifier).toggleNotificationsEnabled();
                   showR7Toast(
@@ -426,13 +427,14 @@ class ProfileScreen extends ConsumerWidget {
               Divider(height: 1, color: border),
               SwitchListTile(
                 value: isDark,
-                activeThumbColor: R7Colors.coral,
+                activeThumbColor: const Color(0xFFEF4444),
+                activeTrackColor: const Color(0xFFEF4444).withValues(alpha: 0.35),
                 onChanged: (_) => ref.read(authProvider.notifier).toggleTheme(),
                 secondary: _SettingsIcon(
                   icon: isDark
                       ? Icons.dark_mode_rounded
                       : Icons.light_mode_rounded,
-                  color: isDark ? R7Colors.ratingGold : R7Colors.night,
+                  color: isDark ? const Color(0xFFEF4444) : R7Colors.night,
                 ),
                 title: const Text(
                   'المظهر الداكن',
@@ -447,7 +449,7 @@ class ProfileScreen extends ConsumerWidget {
               ListTile(
                 leading: const _SettingsIcon(
                   icon: Icons.confirmation_number_rounded,
-                  color: R7Colors.addToCartGreen,
+                  color: R7Colors.brandRed,
                 ),
                 title: const Text(
                   'الكوبونات والعروض',
@@ -460,7 +462,7 @@ class ProfileScreen extends ConsumerWidget {
               ListTile(
                 leading: const _SettingsIcon(
                   icon: Icons.favorite_rounded,
-                  color: R7Colors.coral,
+                  color: R7Colors.brandRed,
                 ),
                 title: const Text(
                   'وجباتي المفضلة',
@@ -473,7 +475,7 @@ class ProfileScreen extends ConsumerWidget {
               ListTile(
                 leading: const _SettingsIcon(
                   icon: Icons.notifications_none_rounded,
-                  color: R7Colors.ratingGold,
+                  color: R7Colors.brandRed,
                 ),
                 title: const Text(
                   'مركز الإشعارات',

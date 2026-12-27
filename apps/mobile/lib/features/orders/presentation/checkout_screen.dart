@@ -32,7 +32,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _idempotencyKey = ref.read(ordersProvider.notifier).generateIdempotencyKey();
+    _idempotencyKey =
+        ref.read(ordersProvider.notifier).generateIdempotencyKey();
   }
 
   @override
@@ -46,7 +47,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   void _saveAddress() {
     if (_streetCtrl.text.trim().isEmpty) {
-      showR7Toast(context, 'يرجى إدخال اسم الشارع والحي', tone: R7ToastTone.error);
+      showR7Toast(context, 'يرجى إدخال اسم الشارع والحي',
+          tone: R7ToastTone.error);
       return;
     }
     ref.read(authProvider.notifier).addAddress(
@@ -78,7 +80,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         'تم تأكيد الطلب ${order.orderNumber}!',
         tone: R7ToastTone.success,
       );
-      context.go('/tracking/${order.id}');
+      context.go('/notifications');
     } catch (e) {
       if (!mounted) return;
       showR7Toast(context, e.toString(), tone: R7ToastTone.error);
@@ -92,7 +94,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final submitting = ref.watch(ordersProvider.select((s) => s.submitting));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? R7Colors.darkSurface : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
 
     if (cart.items.isEmpty) {
       return Scaffold(
@@ -104,7 +107,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('سلتك فارغة',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    style:
+                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 const Text('أضف وجبتك من القائمة للمتابعة إلى صفحة الدفع.',
                     textAlign: TextAlign.center),
@@ -177,8 +181,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: InkWell(
-                      onTap: () =>
-                          ref.read(authProvider.notifier).selectAddress(addr.id),
+                      onTap: () => ref
+                          .read(authProvider.notifier)
+                          .selectAddress(addr.id),
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
                         padding: const EdgeInsets.all(12),
@@ -336,14 +341,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('طريقة الدفع',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
                 ...PaymentMethod.values.map((method) {
                   final active = _paymentMethod == method;
                   final icon = switch (method) {
                     PaymentMethod.cash => Icons.payments_outlined,
                     PaymentMethod.card => Icons.credit_card_rounded,
-                    PaymentMethod.wallet => Icons.account_balance_wallet_outlined,
+                    PaymentMethod.wallet =>
+                      Icons.account_balance_wallet_outlined,
                   };
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -412,7 +419,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('ملخص الطلب',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 ...cart.items.map(
                   (line) => Padding(
@@ -441,7 +449,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                 ),
                 Divider(height: 18, color: border),
-                _RowLine('المجموع الفرعي', '₪${cart.subtotal.toStringAsFixed(0)}'),
+                _RowLine(
+                    'المجموع الفرعي', '₪${cart.subtotal.toStringAsFixed(0)}'),
                 if (cart.appliedCoupon != null && cart.discount > 0)
                   _RowLine(
                     'كوبون ${cart.appliedCoupon!.code}',

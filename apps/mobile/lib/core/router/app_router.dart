@@ -1,9 +1,14 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/splash_onboarding_screen.dart';
 import '../../features/auth/presentation/terms_screen.dart';
 import '../../features/menu/presentation/home_screen.dart';
 import '../../features/menu/presentation/meal_builder_sheet.dart';
+import '../../features/menu/models/menu_models.dart';
+import '../../features/menu/presentation/menu_categories_screen.dart';
+import '../../features/menu/presentation/product_search_screen.dart';
+import '../../features/ai_chat/presentation/ai_chat_sheet.dart';
 import '../../features/cart/presentation/cart_sheet.dart';
 import '../../features/orders/presentation/checkout_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
@@ -45,6 +50,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/categories',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: MenuCategoriesScreen(),
+            ),
+          ),
+          GoRoute(
             path: '/favorites',
             pageBuilder: (context, state) => const NoTransitionPage(
               child: FavoritesScreen(),
@@ -59,9 +70,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: '/search',
+        builder: (context, state) => const ProductSearchScreen(),
+      ),
+      GoRoute(
+        path: '/assistant',
+        builder: (context, state) => const AiChatSheet(),
+      ),
+      GoRoute(
         path: '/product/:id',
         builder: (context, state) => ProductRouteScreen(
-          slug: state.pathParameters['id'] ?? '',
+          key: ValueKey(state.pathParameters['id']),
+          productId: state.pathParameters['id'] ?? '',
+          initialItem: state.extra is MenuItem ? state.extra as MenuItem : null,
         ),
       ),
       GoRoute(

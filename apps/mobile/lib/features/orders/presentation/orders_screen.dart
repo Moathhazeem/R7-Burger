@@ -22,7 +22,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final orders = ref.watch(ordersProvider).orders;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? R7Colors.darkSurface : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
 
     final filtered = orders.where((o) {
       if (_filter == 'all') return true;
@@ -177,13 +178,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                               borderRadius: BorderRadius.circular(11)),
                         ),
                         onPressed: () {
-                          ref
-                              .read(ordersProvider.notifier)
-                              .setActiveOrder(order.id);
-                          context.push('/tracking/${order.id}');
+                          context.push('/notifications');
                         },
                         child: Text(
-                          order.isActive ? 'تتبع مباشر' : 'عرض التفاصيل',
+                          order.isActive ? 'تتبع من الإشعارات' : 'عرض الإشعار',
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w700),
                         ),

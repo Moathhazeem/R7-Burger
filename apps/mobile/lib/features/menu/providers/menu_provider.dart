@@ -18,72 +18,18 @@ String _normalizeArabic(String input) {
       .trim();
 }
 
-String _stripAl(String w) =>
-    w.length > 3 && w.startsWith('ال') ? w.substring(2) : w;
-
-const Map<String, List<String>> _keywordSynonyms = {
-  'smash': ['برجر', 'برغر', 'همبرجر', 'سماش', 'لحم', 'انجوس', 'شيدر', 'جبن', 'جبنه', 'burger', 'beef', 'angus'],
-  'beef': ['لحم', 'برجر', 'برغر', 'همبرجر', 'سماش', 'بقري', 'انجوس', 'ستيك', 'meat', 'burger', 'beef'],
-  'chicken': ['دجاج', 'جاج', 'تشيكن', 'شكن', 'كرسبي', 'مقرمش', 'فراخ', 'صدر', 'بترميلك', 'chicken', 'crispy'],
-  'spicy': ['حار', 'حراق', 'سبايسي', 'فلفل', 'هالبينو', 'تشيلي', 'نار', 'فاير', 'spicy', 'hot', 'fire', 'chili'],
-  'sides': ['بطاطا', 'بطاطس', 'فرايز', 'مقبلات', 'جانبيه', 'جبن', 'جبنه', 'شيدر', 'fries', 'potato', 'sides'],
-  'combo': ['كومبو', 'كمبو', 'وجبه', 'وجبات', 'توفير', 'عرض', 'عروض', 'بوكس', 'شخصين', 'عائلي', 'سهره', 'جمعه', 'combo', 'box', 'meal'],
-  'drinks': ['شيك', 'ميلك', 'ميلكشيك', 'مشروب', 'مشروبات', 'عصير', 'بارد', 'كراميل', 'شوكولاته', 'كاكاو', 'فانيلا', 'ايسكريم', 'shake', 'drink'],
-  'sweet': ['حلو', 'حلويات', 'حلا', 'تحليه', 'كراميل', 'شوكولاته', 'كاكاو', 'بسكويت', 'سكر', 'sweet', 'dessert'],
-  'gourmet': ['ترافل', 'فطر', 'مشروم', 'سويسري', 'سويسريه', 'فاخر', 'truffle', 'mushroom', 'swiss'],
-};
-
-const Map<String, List<String>> _itemExtraKeywords = {
-  'item-r7-double-smash': ['دبل', 'اصلي', 'سماش', 'برجر', 'برغر', 'لحم', 'شيدر', 'بصل', 'مخلل', 'بريوش', 'صوص'],
-  'item-crispy-fire-chicken': ['كرسبي', 'فاير', 'دجاج', 'جاج', 'تشيكن', 'شكن', 'مقرمش', 'كولسلو', 'بابريكا', 'حار'],
-  'item-truffle-mushroom': ['ترافل', 'فطر', 'مشروم', 'سويسري', 'جبنه', 'لحم', 'برجر', 'برغر', 'بصل'],
-  'item-loaded-fries': ['فرايز', 'بطاطا', 'بطاطس', 'شيدر', 'جبن', 'محمله', 'ديب', 'هالبينو', 'مقبلات'],
-  'item-honey-wings': ['اجنحه', 'جناح', 'وينجز', 'تشيلي', 'عسل', 'دجاج', 'جاج', 'سمسم', 'رانش', 'مقرمشه', 'حار', 'wings'],
-  'item-salted-caramel-shake': ['ميلك', 'شيك', 'كراميل', 'مملح', 'كاكاو', 'شوكولاته', 'كريمه', 'بسكويت', 'مشروب', 'حلو', 'ايسكريم'],
-  'item-night-combo': ['كومبو', 'كمبو', 'سهره', 'شخصين', 'وجبه', 'توفير', 'عرض', 'دبل', 'سماش', 'كرسبي', 'فرايز', 'شيك'],
-  'item-triple-cheese-combo': ['كومبو', 'كمبو', 'ترافل', 'فردي', 'وجبه', 'مشروب', 'بطاطا', 'بطاطس', 'شيدر', 'فطر', 'مشروم'],
-  'item-wings-feast-combo': ['بوكس', 'جمعه', 'اجنحه', 'وينجز', 'دجاج', 'كرسبي', 'فرايز', 'بطاطا', 'مقرمش', 'رانش', 'كومبو'],
-};
-
-int _levenshtein(String a, String b) {
-  if (a == b) return 0;
-  if (a.isEmpty) return b.length;
-  if (b.isEmpty) return a.length;
-  final prev = List<int>.generate(b.length + 1, (i) => i);
-  final curr = List<int>.filled(b.length + 1, 0);
-  for (var i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (var j = 1; j <= b.length; j++) {
-      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-      final del = prev[j] + 1;
-      final ins = curr[j - 1] + 1;
-      final sub = prev[j - 1] + cost;
-      curr[j] = del < ins ? (del < sub ? del : sub) : (ins < sub ? ins : sub);
-    }
-    for (var j = 0; j <= b.length; j++) {
-      prev[j] = curr[j];
-    }
+List<String> _searchForms(String token) {
+  if (const {'برجر', 'برغر', 'همبرجر', 'burger', 'burgers'}.contains(token)) {
+    return const ['برجر', 'برغر', 'همبرجر', 'burger', 'burgers'];
   }
-  return prev[b.length];
+  return [token];
 }
 
-double _bigramSimilarity(String a, String b) {
-  if (a.length < 2 || b.length < 2) return 0;
-  final aPairs = <String, int>{};
-  for (var i = 0; i < a.length - 1; i++) {
-    final bg = a.substring(i, i + 2);
-    aPairs[bg] = (aPairs[bg] ?? 0) + 1;
-  }
-  var matches = 0;
-  for (var i = 0; i < b.length - 1; i++) {
-    final bg = b.substring(i, i + 2);
-    final count = aPairs[bg] ?? 0;
-    if (count > 0) {
-      matches++;
-      aPairs[bg] = count - 1;
-    }
-  }
-  return (2 * matches) / ((a.length - 1) + (b.length - 1));
+int _wordMatchQuality(String word, String query) {
+  if (word == query) return 3;
+  if (query.length >= 3 && word.startsWith(query)) return 2;
+  if (query.length >= 4 && word.contains(query)) return 1;
+  return 0;
 }
 
 class SearchMatch {
@@ -126,97 +72,62 @@ class MenuState {
   List<SearchMatch> get searchMatches {
     final normQ = _normalizeArabic(searchQuery);
     if (normQ.isEmpty) return const [];
-    final qTokens = normQ.split(' ').map(_stripAl).where((e) => e.isNotEmpty).toList();
+    final qTokens = normQ.split(' ').where((e) => e.isNotEmpty).toList();
     final results = <SearchMatch>[];
 
     for (final item in items) {
       final cat = categories.where((c) => c.id == item.categoryId);
       final catAr = cat.isNotEmpty ? cat.first.nameAr : '';
       final catEn = cat.isNotEmpty ? cat.first.nameEn : '';
-      final catSlug = cat.isNotEmpty ? cat.first.slug : '';
-
-      final normNameAr = _normalizeArabic(item.nameAr);
-      final normNameEn = _normalizeArabic(item.nameEn);
-      final normDesc = _normalizeArabic(item.descriptionAr);
-      final normCat = _normalizeArabic('$catAr $catEn');
-
-      final synonyms = <String>[
-        ...?_itemExtraKeywords[item.id],
-        for (final t in item.tags) ...?_keywordSynonyms[t],
-        ...?_keywordSynonyms[catSlug],
-      ];
-      final haystack =
-          '$normNameAr $normNameEn $normCat $normDesc ${item.tags.join(' ')} ${synonyms.map(_normalizeArabic).join(' ')}';
-      final nameTokens = '$normNameAr $normNameEn'
-          .split(' ')
-          .map(_stripAl)
-          .where((e) => e.isNotEmpty)
-          .toList();
-      final allTokens = haystack
-          .split(' ')
-          .map(_stripAl)
-          .where((e) => e.isNotEmpty)
-          .toSet();
+      final title = _normalizeArabic('${item.nameAr} ${item.nameEn}');
+      final category = _normalizeArabic('$catAr $catEn');
+      final tags = _normalizeArabic(item.tags.join(' '));
+      final description = _normalizeArabic(item.descriptionAr);
+      final modifiers = _normalizeArabic(
+        item.modifiers.map((m) => '${m.nameAr} ${m.nameEn}').join(' '),
+      );
+      final fields = [title, category, tags, description, modifiers];
 
       var score = 0;
-      var exactHits = 0;
-      var closeHits = 0;
-
-      if (normNameAr.startsWith(normQ) || normNameEn.startsWith(normQ)) {
-        score += 110;
-        exactHits = qTokens.length;
-      } else if (normNameAr.contains(normQ) || normNameEn.contains(normQ)) {
-        score += 100;
-        exactHits = qTokens.length;
-      } else if (haystack.contains(normQ)) {
-        score += 65;
-        exactHits = qTokens.length;
-      }
-
-      for (final qt in qTokens) {
-        if (nameTokens.any((t) => t == qt)) {
-          score += 45;
-          exactHits++;
-          continue;
-        }
-        if (nameTokens.any((t) => t.startsWith(qt) || t.contains(qt))) {
-          score += 34;
-          exactHits++;
-          continue;
-        }
-        if (allTokens.any((t) =>
-            t == qt || (qt.length >= 2 && (t.startsWith(qt) || t.contains(qt))))) {
-          score += 22;
-          exactHits++;
-          continue;
-        }
-        var bestFuzzy = 0;
-        for (final candidate in allTokens) {
-          if (candidate.length < 2 || qt.length < 2) continue;
-          final dist = _levenshtein(qt, candidate);
-          final maxDist = (qt.length > candidate.length ? qt.length : candidate.length) <= 4 ? 1 : 2;
-          if (dist <= maxDist) {
-            final sim = 18 - dist * 5;
-            if (sim > bestFuzzy) bestFuzzy = sim;
-          } else {
-            final bg = _bigramSimilarity(qt, candidate);
-            if (bg >= 0.45) {
-              final sim = (bg * 20).round();
-              if (sim > bestFuzzy) bestFuzzy = sim;
-            }
+      var matchesAllTokens = true;
+      for (final token in qTokens) {
+        final forms = _searchForms(token);
+        var matchingField = -1;
+        var bestQuality = 0;
+        for (var fieldIndex = 0; fieldIndex < fields.length; fieldIndex++) {
+          final quality = forms
+              .expand((form) => fields[fieldIndex]
+                  .split(' ')
+                  .map((word) => _wordMatchQuality(word, form)))
+              .fold<int>(
+                  0, (best, candidate) => candidate > best ? candidate : best);
+          if (quality > 0) {
+            matchingField = fieldIndex;
+            bestQuality = quality;
+            break;
           }
         }
-        if (bestFuzzy > 0) {
-          score += bestFuzzy;
-          closeHits++;
+        if (matchingField < 0) {
+          matchesAllTokens = false;
+          break;
         }
+        score += switch (matchingField) {
+          0 => 100,
+          1 => 70,
+          2 => 60,
+          3 => 35,
+          _ => 30,
+        };
+        score += bestQuality * 5;
       }
+      if (!matchesAllTokens) continue;
 
-      if (score <= 0 || (exactHits == 0 && closeHits == 0)) continue;
-      final coverage = (exactHits + closeHits * 0.7) / qTokens.length;
-      score += (coverage * 15).round();
-      final isClose = !(exactHits > 0 && exactHits >= (qTokens.length / 2).ceil());
-      results.add(SearchMatch(item: item, score: score, isCloseMatch: isClose));
+      if (title.startsWith(normQ)) {
+        score += 40;
+      } else if (title.contains(normQ)) {
+        score += 30;
+      }
+      results.add(SearchMatch(item: item, score: score, isCloseMatch: false));
     }
 
     results.sort((a, b) {
@@ -272,7 +183,7 @@ class MenuState {
 }
 
 class MenuNotifier extends StateNotifier<MenuState> {
-  MenuNotifier(this._repo, this._storage, this._ref)
+  MenuNotifier(this._repo, this._storage)
       : super(
           const MenuState(
             categories: R7Seed.categories,
@@ -286,12 +197,11 @@ class MenuNotifier extends StateNotifier<MenuState> {
 
   final MenuRepository _repo;
   final SecureStorageService _storage;
-  final Ref _ref;
-
   Future<void> _init() async {
     final savedFavs = await _storage.readJsonList(_kFavoritesKey);
     if (savedFavs != null) {
-      state = state.copyWith(favorites: savedFavs.map((e) => e.toString()).toList());
+      state = state.copyWith(
+          favorites: savedFavs.map((e) => e.toString()).toList());
     }
     await loadMenu();
     await refreshRecommendations();
@@ -307,7 +217,8 @@ class MenuNotifier extends StateNotifier<MenuState> {
     );
   }
 
-  Future<void> refreshRecommendations({List<String> recentOrderIds = const []}) async {
+  Future<void> refreshRecommendations(
+      {List<String> recentOrderIds = const []}) async {
     final recs = await _repo.fetchHomeRecommendations(
       favorites: state.favorites,
       recentOrders: recentOrderIds,
@@ -365,6 +276,5 @@ final menuProvider = StateNotifierProvider<MenuNotifier, MenuState>(
   (ref) => MenuNotifier(
     ref.watch(menuRepositoryProvider),
     ref.watch(secureStorageProvider),
-    ref,
   ),
 );

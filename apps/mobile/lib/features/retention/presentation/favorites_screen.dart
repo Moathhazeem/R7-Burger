@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/r7_theme.dart';
 import '../../../core/widgets/r7_food_image.dart';
-import '../../../core/widgets/r7_toast.dart';
-import '../../cart/providers/cart_provider.dart';
 import '../../menu/presentation/meal_builder_sheet.dart';
 import '../../menu/providers/menu_provider.dart';
 
@@ -125,16 +123,7 @@ class FavoritesScreen extends ConsumerWidget {
                                   ],
                                 ),
                                 GestureDetector(
-                                  onTap: () {
-                                    ref
-                                        .read(cartProvider.notifier)
-                                        .addItem(item);
-                                    showR7Toast(
-                                      context,
-                                      'أُضيف "${item.nameAr}" إلى السلة',
-                                      tone: R7ToastTone.success,
-                                    );
-                                  },
+                                  onTap: () => showMealBuilderSheet(context, item),
                                   child: Container(
                                     width: 28,
                                     height: 28,

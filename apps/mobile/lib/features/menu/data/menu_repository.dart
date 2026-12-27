@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/r7_catalog_seed.dart';
 import '../../../core/network/dio_client.dart';
@@ -162,14 +163,19 @@ class MenuRepository {
     List<String> cartItemSlugs = const [],
   }) async {
     final fallback = catalog
-        .where((item) => item.slug != current.slug && item.available)
+        .where((item) => item.id != current.id && item.available)
         .map((item) {
           final affinity = categoryHistory.contains(item.categoryId) ? 20 : 0;
           final history = pastItemSlugs.contains(item.slug) ? 8 : 0;
+          final comboUpsell = current.comboUpsellIds.contains(item.id) ? 25 : 0;
           return RecommendationItem(
             item: item,
-            score: item.rating * 10 + affinity + history,
-            reasonAr: affinity > 0 ? 'من الفئات التي تفضلها' : 'اختيار مميز من قائمتنا',
+            score: item.rating * 10 + affinity + history + comboUpsell,
+            reasonAr: comboUpsell > 0
+                ? 'اقتراح يكمل اختيارك'
+                : affinity > 0
+                    ? 'من الفئات التي تفضلها'
+                    : 'اختيار مميز من قائمتنا',
             strategy: 'category_affinity',
           );
         })
@@ -179,6 +185,7 @@ class MenuRepository {
       final response = await _client.dio.post<Map<String, dynamic>>(
         '/recommendations',
         data: {
+          'currentProductId': current.id,
           'currentProductSlug': current.slug,
           'categoryHistory': categoryHistory,
           'pastItemSlugs': pastItemSlugs,
@@ -188,6 +195,11 @@ class MenuRepository {
               .map((slug) => {'itemSlug': slug, 'action': 'order'})
               .toList(),
         },
+        options: Options(
+          connectTimeout: const Duration(seconds: 2),
+          sendTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
       );
       final rows = response.data?['recommendations'] as List<dynamic>? ?? const [];
       final bySlug = {for (final item in catalog) item.slug: item};
@@ -195,7 +207,7 @@ class MenuRepository {
       for (final row in rows.whereType<Map<String, dynamic>>()) {
         final slug = row['slug'] as String?;
         final item = bySlug[slug];
-        if (item == null || item.slug == current.slug) continue;
+        if (item == null || item.id == current.id || item.slug == current.slug) continue;
         result.add(RecommendationItem(
           item: item,
           score: 100.0 - result.length,

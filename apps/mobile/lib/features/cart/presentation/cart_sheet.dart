@@ -5,6 +5,7 @@ import '../../../core/theme/r7_theme.dart';
 import '../../../core/widgets/r7_food_image.dart';
 import '../../../core/widgets/r7_toast.dart';
 import '../../menu/models/menu_models.dart';
+import '../../menu/presentation/meal_builder_sheet.dart';
 import '../providers/cart_provider.dart';
 
 Future<void> showCartSheet(BuildContext context) async {
@@ -458,16 +459,8 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  onPressed: () {
-                                    ref
-                                        .read(cartProvider.notifier)
-                                        .addItem(rec.item);
-                                    showR7Toast(
-                                      context,
-                                      'أُضيف "${rec.item.nameAr}" للسلة',
-                                      tone: R7ToastTone.success,
-                                    );
-                                  },
+                                  onPressed: () =>
+                                      showMealBuilderSheet(context, rec.item),
                                   child: Text(
                                     '+ ₪${rec.item.price.toStringAsFixed(0)}',
                                     style: const TextStyle(

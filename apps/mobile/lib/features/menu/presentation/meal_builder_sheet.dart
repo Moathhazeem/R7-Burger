@@ -10,24 +10,34 @@ import '../data/menu_repository.dart';
 import '../providers/menu_provider.dart';
 
 Future<void> showMealBuilderSheet(BuildContext context, MenuItem item) async {
-  await context.push<void>('/product/${Uri.encodeComponent(item.slug)}');
+  await context.push<void>(
+    '/product/${Uri.encodeComponent(item.id)}',
+    extra: item,
+  );
 }
 
 class ProductRouteScreen extends ConsumerWidget {
-  const ProductRouteScreen({super.key, required this.slug});
-  final String slug;
+  const ProductRouteScreen(
+      {super.key, required this.productId, this.initialItem});
+  final String productId;
+  final MenuItem? initialItem;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final matches = ref.watch(menuProvider).items.where((m) => m.slug == slug).toList();
-    final item = matches.isEmpty ? null : matches.first;
+    final items = ref.watch(menuProvider).items;
+    final matches = items.where((m) => m.id == productId);
+    final item = matches.isNotEmpty
+        ? matches.first
+        : initialItem?.id == productId
+            ? initialItem
+            : null;
     if (item == null) {
       return Scaffold(
         appBar: AppBar(leading: const BackButton()),
         body: const Center(child: Text('الوجبة غير متاحة حالياً')),
       );
     }
-    return MealBuilderSheet(item: item);
+    return MealBuilderSheet(key: ValueKey(item.id), item: item);
   }
 }
 
@@ -40,10 +50,35 @@ class MealBuilderSheet extends ConsumerStatefulWidget {
 }
 
 class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
+  late Future<List<RecommendationItem>> _recommendationsFuture;
   int _quantity = 1;
   SpiceLevel _spiceLevel = SpiceLevel.mild;
   final List<ModifierOption> _selectedMods = [];
   final TextEditingController _noteCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _recommendationsFuture = _loadRecommendations();
+  }
+
+  Future<List<RecommendationItem>> _loadRecommendations() {
+    final menu = ref.read(menuProvider);
+    final cart = ref.read(cartProvider);
+    final catalog = menu.items;
+    return ref.read(menuRepositoryProvider).fetchProductRecommendations(
+          current: widget.item,
+          catalog: catalog,
+          categoryHistory:
+              cart.items.map((line) => line.menuItem.categoryId).toList(),
+          pastItemSlugs: cart.items.map((line) => line.menuItem.slug).toList(),
+          cartItemSlugs: cart.items.map((line) => line.menuItem.slug).toList(),
+          favoriteSlugs: catalog
+              .where((item) => menu.favorites.contains(item.id))
+              .map((item) => item.slug)
+              .toList(),
+        );
+  }
 
   @override
   void dispose() {
@@ -67,20 +102,15 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF121212) : R7Colors.cream;
     final cardBg = isDark ? const Color(0xFF1A1A1A) : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.1);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.1);
 
     final addons = widget.item.modifiers
-        .where((m) => m.group == 'addon' || m.group == 'sauce' || m.group == 'size')
+        .where((m) =>
+            m.group == 'addon' || m.group == 'sauce' || m.group == 'size')
         .toList();
     final exclusions =
         widget.item.modifiers.where((m) => m.group == 'exclusion').toList();
-
-    final allItems = ref.watch(menuProvider).items;
-    final upsells = widget.item.comboUpsellIds
-        .map((id) => allItems.where((m) => m.id == id))
-        .where((hit) => hit.isNotEmpty)
-        .map((hit) => hit.first)
-        .toList();
 
     final modsTotal = _selectedMods.fold<double>(0, (s, m) => s + m.price);
     final finalTotal = (widget.item.price + modsTotal) * _quantity;
@@ -102,7 +132,11 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
-                      colors: [Color(0xD80D0D0D), Colors.transparent, Color(0x55000000)],
+                      colors: [
+                        Color(0xD80D0D0D),
+                        Colors.transparent,
+                        Color(0x55000000)
+                      ],
                     ),
                   ),
                 ),
@@ -174,33 +208,6 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 18),
-                const Text('اقتراحات تناسب ذوقك', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                FutureBuilder<List<RecommendationItem>>(
-                  future: ref.read(menuRepositoryProvider).fetchProductRecommendations(
-                    current: widget.item,
-                    catalog: allItems,
-                    categoryHistory: ref.read(cartProvider).items.map((line) => line.menuItem.categoryId).toList(),
-                    pastItemSlugs: ref.read(cartProvider).items.map((line) => line.menuItem.slug).toList(),
-                    cartItemSlugs: ref.read(cartProvider).items.map((line) => line.menuItem.slug).toList(),
-                    favoriteSlugs: allItems.where((item) => ref.read(menuProvider).favorites.contains(item.id)).map((item) => item.slug).toList(),
-                  ),
-                  builder: (context, snapshot) {
-                    final recommendations = snapshot.data ?? const <RecommendationItem>[];
-                    if (recommendations.isEmpty) return const SizedBox.shrink();
-                    return Column(children: recommendations.map((rec) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: R7FoodImage(imageUrl: rec.item.imageUrl, width: 48, height: 48, borderRadius: BorderRadius.circular(10)),
-                      title: Text(rec.item.nameAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                      subtitle: Text(rec.reasonAr, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: Text('₪${rec.item.price.toStringAsFixed(0)}'),
-                      onTap: () => showMealBuilderSheet(context, rec.item),
-                    )).toList());
-                  },
-                ),
-                const SizedBox(height: 20),
-
                 // Spice Level
                 const Row(
                   children: [
@@ -208,7 +215,8 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                         color: R7Colors.brandRed, size: 18),
                     SizedBox(width: 6),
                     Text('درجة الحرارة',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -249,7 +257,8 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                 if (addons.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   const Text('الإضافات والصوصات',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
@@ -263,7 +272,8 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                           if (i > 0) Divider(height: 1, color: border),
                           _ModifierRow(
                             mod: addons[i],
-                            checked: _selectedMods.any((m) => m.id == addons[i].id),
+                            checked:
+                                _selectedMods.any((m) => m.id == addons[i].id),
                             onTap: () => _toggleMod(addons[i]),
                           ),
                         ],
@@ -275,7 +285,8 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                 if (exclusions.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   const Text('استثناءات المطبخ',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -315,7 +326,8 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
 
                 const SizedBox(height: 20),
                 const Text('ملاحظة للمطبخ',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _noteCtrl,
@@ -325,108 +337,85 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                   ),
                 ),
 
-                if (upsells.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  const Row(
-                    children: [
-                      Icon(Icons.auto_awesome_rounded,
-                          color: R7Colors.brandRed, size: 17),
-                      SizedBox(width: 6),
-                      Text(
-                        'أكمل وجبتك (اقتراح ذكي)',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: R7Colors.brandRed,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 76,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: upsells.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (_, idx) {
-                        final up = upsells[idx];
-                        return Container(
-                          width: 210,
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: border),
-                          ),
-                          child: Row(
-                            children: [
-                              R7FoodImage(
-                                imageUrl: up.imageUrl,
-                                width: 54,
-                                height: 54,
-                                borderRadius: BorderRadius.circular(10),
+                FutureBuilder<List<RecommendationItem>>(
+                  future: _recommendationsFuture,
+                  builder: (context, snapshot) {
+                    final recommendations =
+                        snapshot.data ?? const <RecommendationItem>[];
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.only(top: 24, bottom: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'اقتراحات تناسب ذوقك',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      up.nameAr,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontSize: 11, fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          '₪${up.price.toStringAsFixed(0)}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            fontFeatures: [
-                                              FontFeature.tabularFigures()
-                                            ],
-                                          ),
-                                        ),
-                                        GestureDetector(
-                                          onTap: () {
-                                            ref
-                                                .read(cartProvider.notifier)
-                                                .addItem(up);
-                                            showR7Toast(
-                                              context,
-                                              'أُضيف "${up.nameAr}" إلى السلة',
-                                              tone: R7ToastTone.success,
-                                            );
-                                          },
-                                          child: const Text(
-                                            '+ أضف',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: R7Colors.addToCartGreen,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                            ),
+                            SizedBox(height: 12),
+                            Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    if (recommendations.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'اقتراحات تناسب ذوقك',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                          const SizedBox(height: 8),
+                          ...recommendations.map(
+                            (rec) => ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: R7FoodImage(
+                                imageUrl: rec.item.imageUrl,
+                                width: 48,
+                                height: 48,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              title: Text(
+                                rec.item.nameAr,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                rec.reasonAr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Text(
+                                '₪${rec.item.price.toStringAsFixed(0)}',
+                              ),
+                              onTap: () =>
+                                  showMealBuilderSheet(context, rec.item),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 const SizedBox(height: 12),
               ],
             ),
@@ -561,18 +550,23 @@ class _ModifierRow extends StatelessWidget {
                 border: Border.all(
                   color: checked
                       ? R7Colors.addToCartGreen
-                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                      : Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.25),
                 ),
               ),
               child: checked
-                  ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+                  ? const Icon(Icons.check_rounded,
+                      size: 15, color: Colors.white)
                   : null,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 mod.nameAr,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ),
             Text(

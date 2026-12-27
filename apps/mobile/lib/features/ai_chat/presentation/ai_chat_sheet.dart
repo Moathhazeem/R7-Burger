@@ -18,12 +18,7 @@ const _quickPrompts = [
 ];
 
 Future<void> showAiChatSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => const AiChatSheet(),
-  );
+  return context.push<void>('/assistant');
 }
 
 class AiChatSheet extends ConsumerStatefulWidget {
@@ -73,7 +68,6 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
           ref.read(cartProvider.notifier).addItem(hit.first);
           showR7Toast(context, 'أُضيف "${hit.first.nameAr}" إلى السلة',
               tone: R7ToastTone.success);
-          Navigator.of(context).pop();
           showCartSheet(context);
         }
         break;
@@ -83,15 +77,13 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
         if (!mounted) return;
         showR7Toast(context, res.messageAr,
             tone: res.valid ? R7ToastTone.success : R7ToastTone.error);
-        Navigator.of(context).pop();
         showCartSheet(context);
         break;
       case 'TRACK_ORDER':
         if (chip.payload.isNotEmpty) {
           ref.read(ordersProvider.notifier).setActiveOrder(chip.payload);
         }
-        Navigator.of(context).pop();
-        context.push('/tracking/${chip.payload}');
+        context.go('/notifications');
         break;
       case 'REORDER_LAST':
         final orders = ref.read(ordersProvider).orders;
@@ -99,12 +91,10 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
           ref.read(ordersProvider.notifier).reorder(orders.first);
           showR7Toast(context, 'تمت إعادة إضافة آخر طلب إلى السلة',
               tone: R7ToastTone.success);
-          Navigator.of(context).pop();
           showCartSheet(context);
         }
         break;
       case 'FILTER_MENU':
-        Navigator.of(context).pop();
         final menu = ref.read(menuProvider.notifier);
         if (chip.payload == 'spicy') {
           menu.setSpicyOnly(true);
@@ -124,87 +114,70 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF141414) : R7Colors.cream;
     final bubbleSurface = isDark ? const Color(0xFF1E1E1E) : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.08);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.08);
 
     _scrollToBottom();
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        height: MediaQuery.sizeOf(context).height * 0.86,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        clipBehavior: Clip.antiAlias,
+    return Scaffold(
+      backgroundColor: bg,
+      body: SafeArea(
         child: Column(
           children: [
             // Brand Red (#D62828) & Pure White (#FFFFFF) Header
             Container(
               color: R7Colors.brandRed,
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: R7Colors.pureWhite,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.auto_awesome_rounded,
+                          color: R7Colors.brandRed, size: 20),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: R7Colors.pureWhite,
-                            borderRadius: BorderRadius.circular(12),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'مساعد R7 الذكي',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          child: const Icon(Icons.auto_awesome_rounded,
-                              color: R7Colors.brandRed, size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'مساعد R7 الذكي',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                'عربي / English · متصل بالقائمة',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'عربي / English · متصل بالقائمة',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 10,
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          color: Colors.white,
-                          onPressed: () =>
-                              ref.read(aiChatProvider.notifier).clearChat(),
-                          icon: const Icon(Icons.restart_alt_rounded, size: 20),
-                        ),
-                        IconButton(
-                          color: Colors.white,
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    IconButton(
+                      color: Colors.white,
+                      onPressed: () =>
+                          ref.read(aiChatProvider.notifier).clearChat(),
+                      icon: const Icon(Icons.restart_alt_rounded, size: 20),
+                    ),
+                    IconButton(
+                      color: Colors.white,
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -238,7 +211,8 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                               ),
                             ),
                             SizedBox(width: 8),
-                            Text('جاري التحقق...', style: TextStyle(fontSize: 12)),
+                            Text('جاري التحقق...',
+                                style: TextStyle(fontSize: 12)),
                           ],
                         ),
                       ),
@@ -270,7 +244,8 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                                 ? null
                                 : Border.all(
                                     color: msg.isError
-                                        ? R7Colors.brandRed.withValues(alpha: 0.3)
+                                        ? R7Colors.brandRed
+                                            .withValues(alpha: 0.3)
                                         : border,
                                   ),
                           ),
@@ -296,7 +271,9 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                                   fontSize: 9,
                                   color: isUser
                                       ? Colors.white.withValues(alpha: 0.7)
-                                      : (isDark ? R7Colors.cream : R7Colors.night)
+                                      : (isDark
+                                              ? R7Colors.cream
+                                              : R7Colors.night)
                                           .withValues(alpha: 0.5),
                                   fontFeatures: const [
                                     FontFeature.tabularFigures()
@@ -323,7 +300,8 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                                 ),
                                 backgroundColor: bubbleSurface,
                                 side: BorderSide(
-                                  color: R7Colors.brandRed.withValues(alpha: 0.35),
+                                  color:
+                                      R7Colors.brandRed.withValues(alpha: 0.35),
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
@@ -347,7 +325,8 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                 border: Border(top: BorderSide(color: border)),
               ),
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 scrollDirection: Axis.horizontal,
                 itemCount: _quickPrompts.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 6),
@@ -357,7 +336,9 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                     onTap: chat.loading
                         ? null
                         : () {
-                            ref.read(aiChatProvider.notifier).sendMessage(prompt);
+                            ref
+                                .read(aiChatProvider.notifier)
+                                .sendMessage(prompt);
                             _scrollToBottom();
                           },
                     borderRadius: BorderRadius.circular(10),

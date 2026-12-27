@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/cart/presentation/cart_sheet.dart';
 import '../../features/cart/providers/cart_provider.dart';
-import '../../features/ai_chat/presentation/ai_chat_sheet.dart';
 import '../constants/r7_config.dart';
 import '../theme/r7_theme.dart';
 import 'r7_food_image.dart';
@@ -21,7 +20,8 @@ class R7MobileShell extends ConsumerWidget {
     final cartCount = ref.watch(cartProvider.select((c) => c.itemCount));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final barBg = isDark ? const Color(0xFF111111) : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.08);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.08);
 
     return Scaffold(
       appBar: PreferredSize(
@@ -80,11 +80,13 @@ class R7MobileShell extends ConsumerWidget {
                                 'التوصيل إلى',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: (isDark ? R7Colors.cream : R7Colors.night)
-                                      .withValues(alpha: 0.6),
+                                  color:
+                                      (isDark ? R7Colors.cream : R7Colors.night)
+                                          .withValues(alpha: 0.6),
                                 ),
                               ),
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 14),
+                              const Icon(Icons.keyboard_arrow_down_rounded,
+                                  size: 14),
                             ],
                           ),
                           Text(
@@ -100,11 +102,13 @@ class R7MobileShell extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  // Theme toggle
+                  // Product search
                   _IconBtn(
-                    icon: isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                    iconColor: isDark ? R7Colors.ratingGold : R7Colors.night,
-                    onTap: () => ref.read(authProvider.notifier).toggleTheme(),
+                    icon: Icons.search_rounded,
+                    iconColor: location.startsWith('/search')
+                        ? const Color(0xFFEF4444)
+                        : null,
+                    onTap: () => context.push('/search'),
                   ),
                   const SizedBox(width: 6),
                   // Notifications
@@ -192,20 +196,22 @@ class R7MobileShell extends ConsumerWidget {
               children: [
                 _NavTab(
                   label: 'الرئيسية',
-                  icon: Icons.home_rounded,
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
                   active: location == '/',
                   onTap: () => context.go('/'),
                 ),
                 _NavTab(
-                  label: 'طلباتي',
-                  icon: Icons.receipt_long_rounded,
-                  active: location.startsWith('/orders'),
-                  onTap: () => context.go('/orders'),
+                  label: 'التصنيفات',
+                  icon: Icons.lunch_dining_outlined,
+                  activeIcon: Icons.lunch_dining_rounded,
+                  active: location.startsWith('/categories'),
+                  onTap: () => context.go('/categories'),
                 ),
                 // Center raised Red (#D62828) & White AI Assistant tab
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => showAiChatSheet(context),
+                    onTap: () => context.push('/assistant'),
                     behavior: HitTestBehavior.opaque,
                     child: Transform.translate(
                       offset: const Offset(0, -10),
@@ -221,7 +227,8 @@ class R7MobileShell extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(15),
                               boxShadow: [
                                 BoxShadow(
-                                  color: R7Colors.brandRed.withValues(alpha: 0.35),
+                                  color:
+                                      R7Colors.brandRed.withValues(alpha: 0.35),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -252,13 +259,15 @@ class R7MobileShell extends ConsumerWidget {
                 ),
                 _NavTab(
                   label: 'المفضلة',
-                  icon: Icons.favorite_rounded,
+                  icon: Icons.favorite_border_rounded,
+                  activeIcon: Icons.favorite_rounded,
                   active: location.startsWith('/favorites'),
                   onTap: () => context.go('/favorites'),
                 ),
                 _NavTab(
                   label: 'حسابي',
-                  icon: Icons.person_rounded,
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
                   active: location.startsWith('/profile') ||
                       location.startsWith('/coupons') ||
                       location.startsWith('/notifications'),
@@ -291,7 +300,8 @@ class _IconBtn extends StatelessWidget {
           color: isDark ? const Color(0xFF1A1A1A) : R7Colors.pureWhite,
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
-            color: (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09),
+            color: (isDark ? Colors.white : R7Colors.night)
+                .withValues(alpha: 0.09),
           ),
         ),
         child: Icon(icon, size: 18, color: iconColor),
@@ -304,12 +314,14 @@ class _NavTab extends StatelessWidget {
   const _NavTab({
     required this.label,
     required this.icon,
+    required this.activeIcon,
     required this.active,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final IconData activeIcon;
   final bool active;
   final VoidCallback onTap;
 
@@ -317,7 +329,7 @@ class _NavTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = active
-        ? (isDark ? R7Colors.coral : R7Colors.brandRed)
+        ? const Color(0xFFEF4444)
         : (isDark ? R7Colors.cream : R7Colors.night).withValues(alpha: 0.55);
 
     return Expanded(
@@ -328,7 +340,7 @@ class _NavTab extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 22, color: color),
+            Icon(active ? activeIcon : icon, size: 22, color: color),
             const SizedBox(height: 2),
             Text(
               label,

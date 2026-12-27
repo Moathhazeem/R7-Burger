@@ -7,9 +7,11 @@ import '../../../core/widgets/r7_toast.dart';
 import '../../ai_chat/presentation/ai_chat_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../cart/providers/cart_provider.dart';
+import '../models/menu_models.dart';
 import '../../orders/providers/orders_provider.dart';
 import '../providers/menu_provider.dart';
 import 'meal_builder_sheet.dart';
+import 'menu_product_card.dart';
 
 const _quickSearchTerms = [
   'سماش',
@@ -51,14 +53,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  void _addToCart(MenuItem item) {
+    ref.read(cartProvider.notifier).addItem(item);
+    showR7Toast(
+      context,
+      'أُضيف "${item.nameAr}" إلى السلة',
+      tone: R7ToastTone.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider.select((s) => s.user));
     final menu = ref.watch(menuProvider);
-    final ongoingOrder = ref.watch(ordersProvider.select((s) => s.ongoingOrder));
+    final ongoingOrder =
+        ref.watch(ordersProvider.select((s) => s.ongoingOrder));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? R7Colors.darkSurface : R7Colors.pureWhite;
-    final border = (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
+    final border =
+        (isDark ? Colors.white : R7Colors.night).withValues(alpha: 0.09);
 
     if (_searchCtrl.text != menu.searchQuery) {
       _searchCtrl.value = TextEditingValue(
@@ -196,7 +209,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     children: _quickSearchTerms.map((term) {
                       return InkWell(
                         onTap: () {
-                          ref.read(menuProvider.notifier).setCategory('cat-all');
+                          ref
+                              .read(menuProvider.notifier)
+                              .setCategory('cat-all');
                           ref.read(menuProvider.notifier).setSearchQuery(term);
                           _searchFocus.unfocus();
                         },
@@ -242,7 +257,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: Column(
                         children: [
                           Text(
-                            'ما لقينا منتج مطابق لـ "${menu.searchQuery}"',
+                            'لا توجد منتجات تطابق "${menu.searchQuery}"',
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w700),
                           ),
@@ -288,95 +303,124 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         ...matches.take(5).map((m) {
-                          return InkWell(
-                            onTap: () {
-                              _searchFocus.unfocus();
-                              showMealBuilderSheet(context, m.item);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              child: Row(
-                                children: [
-                                  R7FoodImage(
-                                    imageUrl: m.item.imageUrl,
-                                    width: 44,
-                                    height: 44,
+                          void openProduct() {
+                            _searchFocus.unfocus();
+                            showMealBuilderSheet(context, m.item);
+                          }
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: openProduct,
                                     borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                    child: Row(
                                       children: [
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                m.item.nameAr,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ),
-                                            if (m.isCloseMatch) ...[
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 5,
-                                                        vertical: 1),
-                                                decoration: BoxDecoration(
-                                                  color: R7Colors.ratingGold
-                                                      .withValues(alpha: 0.25),
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                                child: const Text(
-                                                  'قريب',
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Color(0xFF8C6200),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ],
+                                        R7FoodImage(
+                                          imageUrl: m.item.imageUrl,
+                                          width: 44,
+                                          height: 44,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
                                         ),
-                                        Text(
-                                          '₪${m.item.price.toStringAsFixed(0)}',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            color: R7Colors.brandRed,
-                                            fontFeatures: [
-                                              FontFeature.tabularFigures()
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      m.item.nameAr,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (m.isCloseMatch) ...[
+                                                    const SizedBox(width: 6),
+                                                    Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 5,
+                                                          vertical: 1),
+                                                      decoration: BoxDecoration(
+                                                        color: R7Colors
+                                                            .ratingGold
+                                                            .withValues(
+                                                                alpha: 0.25),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(5),
+                                                      ),
+                                                      child: const Text(
+                                                        'قريب',
+                                                        style: TextStyle(
+                                                          fontSize: 9,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              Color(0xFF8C6200),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                              Text(
+                                                '₪${m.item.price.toStringAsFixed(0)}',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: R7Colors.brandRed,
+                                                  fontFeatures: [
+                                                    FontFeature.tabularFigures()
+                                                  ],
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  IconButton.filled(
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: R7Colors.addToCartGreen,
-                                      foregroundColor: Colors.white,
-                                      minimumSize: const Size(32, 32),
-                                      padding: EdgeInsets.zero,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
+                                ),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: R7Colors.addToCartGreen,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(112, 42),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
                                     ),
-                                    onPressed: () => showMealBuilderSheet(context, m.item),
-                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
                                   ),
-                                ],
-                              ),
+                                  onPressed: () => _addToCart(m.item),
+                                  icon: const Icon(
+                                    Icons.shopping_basket_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'أضف للسلة',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         }),
@@ -389,10 +433,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (ongoingOrder != null) ...[
             const SizedBox(height: 16),
             GestureDetector(
-              onTap: () {
-                ref.read(ordersProvider.notifier).setActiveOrder(ongoingOrder.id);
-                context.push('/tracking/${ongoingOrder.id}');
-              },
+              onTap: () => context.push('/notifications'),
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -585,92 +626,107 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (_, idx) {
                   final rec = menu.recommendations[idx];
-                  return GestureDetector(
-                    onTap: () => showMealBuilderSheet(context, rec.item),
-                    child: Container(
-                      width: 158,
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: border),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 92,
+                  return Container(
+                    width: 170,
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        InkWell(
+                          onTap: () => showMealBuilderSheet(context, rec.item),
+                          child: SizedBox(
+                            height: 90,
                             width: double.infinity,
                             child: R7FoodImage(imageUrl: rec.item.imageUrl),
                           ),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                InkWell(
+                                  onTap: () =>
+                                      showMealBuilderSheet(context, rec.item),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         rec.reasonAr,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 9,
                                           fontWeight: FontWeight.w600,
                                           color: R7Colors.brandRed,
                                         ),
                                       ),
-                                      const SizedBox(height: 2),
                                       Text(
                                         rec.item.nameAr,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        '₪${rec.item.price.toStringAsFixed(0)}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w900,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures()
-                                          ],
+                                ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '₪${rec.item.price.toStringAsFixed(0)}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures()
+                                        ],
+                                      ),
+                                    ),
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            R7Colors.addToCartGreen,
+                                        foregroundColor: Colors.white,
+                                        minimumSize: const Size(0, 30),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 5),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                       ),
-                                      GestureDetector(
-                                        onTap: () => showMealBuilderSheet(context, rec.item),
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: BoxDecoration(
-                                            color: R7Colors.addToCartGreen,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: const Icon(Icons.add_rounded,
-                                              color: Colors.white, size: 17),
+                                      onPressed: () => _addToCart(rec.item),
+                                      icon: const Icon(
+                                        Icons.shopping_basket_outlined,
+                                        size: 13,
+                                      ),
+                                      label: const Text(
+                                        'أضف للسلة',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -690,7 +746,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 final cat = menu.categories[idx];
                 final active = menu.activeCategoryId == cat.id;
                 return GestureDetector(
-                  onTap: () => ref.read(menuProvider.notifier).setCategory(cat.id),
+                  onTap: () =>
+                      ref.read(menuProvider.notifier).setCategory(cat.id),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
@@ -735,7 +792,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     children: [
                       Icon(Icons.local_fire_department_rounded,
                           size: 14,
-                          color: menu.spicyOnly ? Colors.white : R7Colors.brandRed),
+                          color: menu.spicyOnly
+                              ? Colors.white
+                              : R7Colors.brandRed),
                       const SizedBox(width: 4),
                       Text(
                         'حار فقط',
@@ -791,7 +850,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ? 'نتائج البحث (${filteredItems.length})'
                         : 'منتجات قريبة (${filteredItems.length})'
                     : 'القائمة (${filteredItems.length})',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               if (menu.isSearching)
                 GestureDetector(
@@ -806,6 +866,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       fontWeight: FontWeight.w800,
                       color: R7Colors.brandRed,
                     ),
+                  ),
+                )
+              else
+                TextButton.icon(
+                  onPressed: () => context.push('/categories'),
+                  icon: const Icon(Icons.restaurant_menu_outlined, size: 17),
+                  label: const Text('التصنيفات'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: R7Colors.brandRed,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                 ),
             ],
@@ -823,7 +894,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 children: [
                   const Text('لا توجد أصناف مطابقة',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   FilledButton(
                     style: FilledButton.styleFrom(
@@ -837,211 +909,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ref.read(menuProvider.notifier).resetFilters();
                     },
                     child: const Text('إعادة الضبط',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
             )
           else
-            ...filteredItems.map((item) {
-              final isFav = menu.favorites.contains(item.id);
-              return GestureDetector(
-                onTap: () => showMealBuilderSheet(context, item),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: border),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 96,
-                        height: 96,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            R7FoodImage(
-                              imageUrl: item.imageUrl,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            Positioned(
-                              top: 6,
-                              left: 6,
-                              child: GestureDetector(
-                                onTap: () => ref
-                                    .read(menuProvider.notifier)
-                                    .toggleFavorite(item.id),
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.55),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    isFav
-                                        ? Icons.favorite_rounded
-                                        : Icons.favorite_border_rounded,
-                                    size: 15,
-                                    color: isFav
-                                        ? R7Colors.actionRed
-                                        : Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SizedBox(
-                          height: 96,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.star_rounded,
-                                          size: 14, color: R7Colors.ratingGold),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        item.rating.toStringAsFixed(1),
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures()
-                                          ],
-                                        ),
-                                      ),
-                                      Text(
-                                        ' · ${item.prepMinutes} د',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: (isDark
-                                                  ? R7Colors.cream
-                                                  : R7Colors.night)
-                                              .withValues(alpha: 0.6),
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures()
-                                          ],
-                                        ),
-                                      ),
-                                      if (item.isFlashOffer) ...[
-                                        const Text(
-                                          ' · عرض',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                            color: R7Colors.brandRed,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item.nameAr,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  Text(
-                                    item.descriptionAr,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: (isDark
-                                              ? R7Colors.cream
-                                              : R7Colors.night)
-                                          .withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.baseline,
-                                    textBaseline: TextBaseline.alphabetic,
-                                    children: [
-                                      Text(
-                                        '₪${item.price.toStringAsFixed(0)}',
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w900,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures()
-                                          ],
-                                        ),
-                                      ),
-                                      if (item.originalPrice != null) ...[
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          '₪${item.originalPrice!.toStringAsFixed(0)}',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            decoration:
-                                                TextDecoration.lineThrough,
-                                            color: (isDark
-                                                    ? R7Colors.cream
-                                                    : R7Colors.night)
-                                                .withValues(alpha: 0.45),
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures()
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: R7Colors.addToCartGreen,
-                                      foregroundColor: Colors.white,
-                                      minimumSize: const Size(0, 32),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 11),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                    ),
-                                    onPressed: () => showMealBuilderSheet(context, item),
-                                    icon: const Icon(Icons.add_rounded, size: 15),
-                                    label: const Text(
-                                      'أضف',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filteredItems.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 0.68,
+              ),
+              itemBuilder: (context, index) {
+                final item = filteredItems[index];
+                final category = menu.categories
+                        .where((candidate) => candidate.id == item.categoryId)
+                        .map((candidate) => candidate.nameAr)
+                        .firstOrNull ??
+                    'وجبات R7';
+                return MenuProductCard(item: item, category: category);
+              },
+            ),
         ],
       ),
     );
