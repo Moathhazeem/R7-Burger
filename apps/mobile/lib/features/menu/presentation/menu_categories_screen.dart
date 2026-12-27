@@ -62,52 +62,54 @@ class _MenuCategoriesScreenState extends ConsumerState<MenuCategoriesScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+          SizedBox(
+            height: 62,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               itemCount: menu.categories.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 1.05,
-              ),
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final category = menu.categories[index];
                 final active = category.id == _selectedCategoryId;
                 final icon =
                     _categoryIcons[category.id] ?? Icons.restaurant_outlined;
                 return InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(999),
                   onTap: () =>
                       setState(() => _selectedCategoryId = category.id),
                   child: Container(
+                    height: 38,
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: active ? R7Colors.brandRed : surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: active ? R7Colors.brandRed : border,
+                        color: active ? R7Colors.brandRed : Colors.grey.shade300,
                       ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(icon,
-                            size: 26,
-                            color: active ? Colors.white : R7Colors.brandRed),
-                        const SizedBox(height: 5),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                        Icon(
+                          icon,
+                          size: 17,
+                          color: active ? Colors.white : R7Colors.brandRed,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
                           child: Text(
                             category.nameAr,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
+                            maxLines: 1,
+                            softWrap: false,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: active ? Colors.white : null,
                             ),
                           ),

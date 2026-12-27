@@ -619,7 +619,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 10),
             SizedBox(
-              height: 178,
+              height: 202,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: menu.recommendations.length,
@@ -646,7 +646,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -737,7 +737,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // Categories horizontal chips
           const SizedBox(height: 20),
           SizedBox(
-            height: 38,
+            height: 34,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: menu.categories.length,
@@ -749,7 +749,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onTap: () =>
                       ref.read(menuProvider.notifier).setCategory(cat.id),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: active ? R7Colors.brandRed : surface,
@@ -761,7 +761,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Text(
                       cat.nameAr,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: active ? Colors.white : null,
                       ),
@@ -779,8 +779,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               GestureDetector(
                 onTap: () => ref.read(menuProvider.notifier).toggleSpicyOnly(),
                 child: Container(
-                  height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  height: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: menu.spicyOnly ? R7Colors.brandRed : surface,
                     borderRadius: BorderRadius.circular(9),
@@ -812,12 +812,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               GestureDetector(
                 onTap: () => ref.read(menuProvider.notifier).toggleUnder40(),
                 child: Container(
-                  height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  height: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: menu.maxPrice == 40
-                        ? (isDark ? R7Colors.cream : R7Colors.night)
+                        ? R7Colors.brandRed
                         : surface,
                     borderRadius: BorderRadius.circular(9),
                     border: Border.all(
@@ -830,7 +830,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: menu.maxPrice == 40
-                          ? (isDark ? R7Colors.night : Colors.white)
+                          ? Colors.white
                           : null,
                     ),
                   ),

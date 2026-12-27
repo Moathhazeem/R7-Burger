@@ -301,7 +301,7 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                               horizontal: 14, vertical: 9),
                           decoration: BoxDecoration(
                             color: checked
-                                ? (isDark ? R7Colors.cream : R7Colors.night)
+                                ? R7Colors.brandRed
                                 : cardBg,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
@@ -314,7 +314,7 @@ class _MealBuilderSheetState extends ConsumerState<MealBuilderSheet> {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: checked
-                                  ? (isDark ? R7Colors.night : Colors.white)
+                                  ? Colors.white
                                   : null,
                             ),
                           ),
