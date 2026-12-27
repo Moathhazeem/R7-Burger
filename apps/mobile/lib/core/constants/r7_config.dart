@@ -3,12 +3,13 @@ import 'package:latlong2/latlong.dart';
 class R7Config {
   R7Config._();
 
-  /// Passed via --dart-define=API_BASE_URL=...
-  /// Defaults to Android emulator localhost alias on port 3001.
+  /// Override with --dart-define=API_BASE_URL=... when needed.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3001/api',
+    defaultValue: 'https://r7-burger.onrender.com/api',
   );
+  static const int apiTimeoutSeconds =
+      int.fromEnvironment('API_TIMEOUT_SECONDS', defaultValue: 60);
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',

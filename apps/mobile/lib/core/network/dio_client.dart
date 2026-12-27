@@ -19,9 +19,10 @@ class DioClient {
       : dio = Dio(
           BaseOptions(
             baseUrl: baseUrl ?? R7Config.apiBaseUrl,
-            connectTimeout: const Duration(seconds: 12),
-            receiveTimeout: const Duration(seconds: 25),
-            sendTimeout: const Duration(seconds: 12),
+            // Render free instances may need time to wake from an idle period.
+            connectTimeout: const Duration(seconds: R7Config.apiTimeoutSeconds),
+            receiveTimeout: const Duration(seconds: R7Config.apiTimeoutSeconds),
+            sendTimeout: const Duration(seconds: R7Config.apiTimeoutSeconds),
             headers: const {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
