@@ -5,7 +5,7 @@ class R7Colors {
   static const brandRed = Color(0xFFD62828);
   static const actionRed = Color(0xFFF54749);
   static const coral = Color(0xFFFF6347);
-  static const cream = Color(0xFFFAF3E0);
+  static const cream = Color(0xFFFFFFFF);
   static const night = Color(0xFF0D0D0D);
   static const pureWhite = Color(0xFFFFFFFF);
   static const addToCartGreen = Color(0xFF43A047);
