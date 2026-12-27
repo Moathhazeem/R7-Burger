@@ -1,5 +1,5 @@
-import { prisma } from '../src/db/prisma.ts';
-import { CATEGORIES, COUPONS, MENU_ITEMS } from '../src/shared/catalog.ts';
+import { prisma } from '../db/prisma.ts';
+import { CATEGORIES, COUPONS, MENU_ITEMS } from '../catalog.ts';
 
 try {
   const categories = new Map<string, string>();

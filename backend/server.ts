@@ -1,12 +1,9 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import { Prisma, type order_status as OrderStatus } from '@prisma/client';
-import { prisma } from './src/db/prisma.ts';
-import type { AiActionChip, Coupon, MenuItem, Order, RecommendationItem } from './src/types.ts';
+import { prisma } from './db/prisma.ts';
+import type { AiActionChip, Coupon, MenuItem, Order, RecommendationItem } from './types.ts';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -550,20 +547,8 @@ app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
   safeError(error, req, res, next);
 });
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const startServer = async () => {
-  if (process.env.NODE_ENV !== 'production') {
-    const { createServer } = await import('vite');
-    const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.basename(__dirname) === 'dist' ? __dirname : path.resolve(__dirname, 'dist');
-    if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
-      app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
-    }
-  }
   app.listen(port, '0.0.0.0', () => console.log(`R7 Burger server listening on port ${port}`));
 };
 void startServer().catch((error) => { console.error('Server startup failed', error instanceof Error ? error.message : 'Unknown error'); process.exitCode = 1; });
