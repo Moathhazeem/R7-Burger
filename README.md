@@ -176,14 +176,15 @@ Development Status| In Development
 
 ---
 
-Author
+## Author
 
-Moath Hazeem
+**Moath Hazeem**
 
 MIS Student | Full-Stack & Mobile Developer | AI Agents & Automation
 
 - GitHub: https://github.com/Moathhazeem
 - LinkedIn: https://linkedin.com/in/moathhazeem
+- Behance: https://www.behance.net/moathhazeem
 
 ---
 
